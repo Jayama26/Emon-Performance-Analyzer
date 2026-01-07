@@ -1,0 +1,26 @@
+{
+  "name": "emon-performance-analyzer",
+  "version": "3.0.0",
+  "description": "Intel EMON Performance Analyzer v3 - Enhanced cross-compiler comparison with user-defined compilers and flexible sub-workload selection",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "keywords": [
+    "emon",
+    "intel",
+    "performance",
+    "analyzer",
+    "tma",
+    "microarchitecture",
+    "export",
+    "pdf"
+  ],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "express": "^4.18.2",
+    "xlsx": "^0.18.5"
+  }
+}

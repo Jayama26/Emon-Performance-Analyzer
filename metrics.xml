@@ -1,0 +1,2500 @@
+<?xml version="1.0"?>
+<root>
+	<metric name="metric_CPU operating frequency (in GHz)">
+		<event alias="a">CPU_CLK_UNHALTED.THREAD</event>
+		<event alias="b">CPU_CLK_UNHALTED.REF_TSC</event>
+		<constant alias="c">system.tsc_freq</constant>
+		<formula>(a/b*c)/1000000000</formula>
+	</metric>
+
+	<metric name="metric_uncore frequency GHz">
+		<event alias="a">UNC_CHA_CLOCKTICKS</event>
+		<constant alias="b">system.cha_count/system.socket_count</constant>
+		<constant alias="socket_count">system.socket_count</constant>
+		<formula>a/(b*socket_count)/1000000000</formula>
+		<formula socket="0">a[0]/b/1000000000</formula>
+	</metric>
+
+<!-- Muliplier changed from 2 to 4 on GNR due to gearing change --> 
+	<metric name="metric_DDR data rate (MT/sec)">
+		<event alias="a">UNC_M_CLOCKTICKS</event>
+		<constant alias="socket_count">system.socket_count</constant>
+		<!-- Assumed 4 memory channels populated in each socket; if not change the constant below -->
+		<constant alias="channels_populated_per_socket">4</constant>
+		<formula>4*a/(socket_count*channels_populated_per_socket)/1000000</formula>
+		<formula socket="0">4*a[0]/channels_populated_per_socket/1000000</formula>
+	</metric>
+
+<!--
+	<metric name="metric_UPI speed - GT/s">
+		<constant alias="socket_count">system.socket_count</constant>
+		<constant alias="links_per_socket">8</constant>
+		<event alias="a">UNC_UPI_CLOCKTICKS</event>
+		<event alias="tsc">TSC</event>
+		<event alias="f">UNC_UPI_L1_POWER_CYCLES</event>
+		<event alias="c6">MSR_EVENT:msr=0x3F9:type=FREERUN:scope=PACKAGE</event>
+		<constant alias="d">system.sockets[0].cores.count</constant>
+		<constant alias="threads">system.sockets[0][0].size</constant>      
+		<formula>(((tsc/(d*threads)) / ((tsc/(d*threads)) - c6))*(a-f))  /(socket_count*links_per_socket)*8/1000000000</formula>
+		<formula socket="0">((tsc/(d*threads)) / ((tsc/(d*threads)) - c6[0])*(a[0]-f[0]))/links_per_socket*8/1000000000</formula>
+	</metric>
+-->
+
+	<metric name="metric_CPU utilization %">
+		<event alias="a">CPU_CLK_UNHALTED.REF_TSC</event>
+		<event alias="b">TSC</event>
+		<formula>100*a/b</formula>
+	</metric>
+
+	<metric name="metric_CPU utilization% in kernel mode">
+		<event alias="a">CPU_CLK_UNHALTED.REF_TSC:SUP</event>
+		<event alias="b">TSC</event>
+		<formula>100*a/b</formula>
+	</metric>
+
+<!-- cycles per instruction -->  
+	<metric name="metric_CPI">
+		<throughput-metric-name>metric_cycles per txn</throughput-metric-name>
+		<event alias="a">CPU_CLK_UNHALTED.THREAD</event>
+		<event alias="b">INST_RETIRED.ANY</event>
+		<formula>a/b</formula>
+	</metric>
+
+<!-- kernel cycles per instruction -->  
+	<metric name="metric_kernel_CPI">
+		<event alias="a">CPU_CLK_UNHALTED.THREAD:SUP</event>
+		<event alias="b">INST_RETIRED.ANY:SUP</event>
+		<formula>a/b</formula>
+	</metric>
+
+	<metric name="metric_TMA_Info_Core_CoreIPC">
+		<event alias="a">INST_RETIRED.ANY</event>
+		<event alias="b">CPU_CLK_UNHALTED.DISTRIBUTED</event>
+		<formula>a / ( b )</formula>
+	</metric>
+
+	<metric name="metric_package power (watts)">
+		<event alias="a">MSR_EVENT:msr=0x611:type=FREERUN:scope=PACKAGE</event>
+		<formula>a*61/1000000</formula>
+	</metric>
+
+	<metric name="metric_EMON event mux reliability% (>95% good)">
+		<event alias="a">CPU_CLK_UNHALTED.THREAD_P</event>
+		<event alias="b">CPU_CLK_UNHALTED.THREAD</event>
+		<formula>100*(((a-b)&lt;0)?(a/b):(b/a))</formula>
+	</metric>
+
+ 	<metric name="metric_branch mispredict ratio">
+		<event alias="a">BR_MISP_RETIRED.ALL_BRANCHES</event>
+		<event alias="b">BR_INST_RETIRED.ALL_BRANCHES</event>
+		<formula>a/b</formula>
+	</metric>
+
+	<metric name="metric_L1D MPI (includes data+rfo w/ prefetches)">
+		<throughput-metric-name>metric_L1D misses per txn (includes data+rfo w/ prefetches)</throughput-metric-name>
+		<event alias="a">L1D.REPLACEMENT</event>
+		<event alias="b">INST_RETIRED.ANY</event>
+		<formula>a/b</formula>
+	</metric>
+
+	<metric name="metric_L2 MPI (includes code+data+rfo w/ prefetches)">
+		<throughput-metric-name>metric_L2 misses per txn (includes code+data+rfo w/ prefetches)</throughput-metric-name>
+		<event alias="a">L2_LINES_IN.ALL</event>
+		<event alias="b">INST_RETIRED.ANY</event>
+		<formula>a/b</formula>
+	</metric>
+
+<!-- Local requests including: reads, RFOs, software prefetch, code reads, L1 prefetch and L2 prefetch that HITM in a sibling core --> 
+	<metric name="metric_L2 Any local request that HITM in a sibling core (per instr)">
+		<throughput-metric-name>metric_L2 Any local request that HITM in a sibling core per txn</throughput-metric-name>
+		<event alias="a">OCR.READS_TO_CORE.L3_HIT.SNOOP_HITM</event>
+		<event alias="c">INST_RETIRED.ANY</event>
+		<formula>a/c</formula>
+	</metric>	
+
+<!-- Local requests including: reads, RFOs, software prefetch, code reads, L1 prefetch and L2 prefetch that HIT in a sibling core and were forwarded--> 
+	<metric name="metric_L2 Any local request that HIT in a sibling core and forwarded(per instr)">
+		<throughput-metric-name>metric_L2 Any local request that HIT in a sibling core and forwarded per txn</throughput-metric-name>
+		<event alias="a">OCR.READS_TO_CORE.L3_HIT.SNOOP_HIT_WITH_FWD</event>
+		<event alias="c">INST_RETIRED.ANY</event>
+		<formula>a/c</formula>
+	</metric>
+
+	<metric name="metric_L2 all L2 prefetches(per instr)">
+		<throughput-metric-name>metric_L2 all L2 prefetches per txn</throughput-metric-name>
+		<event alias="a">L2_RQSTS.ALL_HWPF</event>
+		<event alias="c">INST_RETIRED.ANY</event>
+		<formula>a/c</formula>
+	</metric>	
+
+	<metric name="metric_Load_L2_Miss_Latency_using_ORO_events(ns)">
+		<event alias="a">OFFCORE_REQUESTS_OUTSTANDING.DEMAND_DATA_RD</event>
+		<event alias="b">OFFCORE_REQUESTS.DEMAND_DATA_RD</event>		
+		<event alias="c">CPU_CLK_UNHALTED.THREAD</event>
+		<event alias="d">CPU_CLK_UNHALTED.REF_TSC</event>
+		<constant alias="e">system.tsc_freq</constant>
+		<formula>1000000000*(a/b)/(c/d*e)</formula>
+	</metric>	
+
+	<metric name="metric_LLC MPI (includes code+data+rfo w/ prefetches)">
+		<throughput-metric-name>metric_LLC misses per txn (includes code+data+rfo w/ prefetches)</throughput-metric-name>
+		<event alias="b">UNC_CHA_TOR_INSERTS.IA_MISS_CRD</event>
+		<event alias="d">UNC_CHA_TOR_INSERTS.IA_MISS_LLCPREFDATA</event>
+		<event alias="e">UNC_CHA_TOR_INSERTS.IA_MISS_DRD</event>
+		<event alias="f">UNC_CHA_TOR_INSERTS.IA_MISS_DRD_PREF</event>
+		<event alias="g">UNC_CHA_TOR_INSERTS.IA_MISS_LLCPREFRFO</event>
+		<event alias="h">UNC_CHA_TOR_INSERTS.IA_MISS_RFO</event>
+		<event alias="j">UNC_CHA_TOR_INSERTS.IA_MISS_RFO_PREF</event>
+		<event alias="l">UNC_CHA_TOR_INSERTS.IA_MISS_DRDPTE</event>
+		<event alias="k">INST_RETIRED.ANY</event>
+		<formula>(b+d+e+f+g+h+j+l)/k</formula>
+	</metric>
+
+	<metric name="metric_LLC all LLC prefetches (per instr)">
+		<throughput-metric-name>metric_LLC LLC prefetches per txn</throughput-metric-name>
+		<event alias="b">UNC_CHA_TOR_INSERTS.IA_MISS_LLCPREFDATA</event>
+		<event alias="c">UNC_CHA_TOR_INSERTS.IA_MISS_LLCPREFRFO</event>
+		<event alias="d">INST_RETIRED.ANY</event>
+		<formula>(b+c)/d</formula>
+	</metric>
+
+<!-- The number of reads (data, code, RFO) to the core's caches (L1 or L2) that were supplied by a cache on a remote socket where a snoop hit a modified line which forwarded the data, divided by the number of completed instructions. Does not include LLC prefetches. -->
+	<metric name="metric_LLC total HITM (per instr) (excludes LLC prefetches)">
+		<throughput-metric-name>metric_LLC total HITM per txn (excludes LLC prefetches)</throughput-metric-name>
+		<event alias="a">OCR.READS_TO_CORE.REMOTE_CACHE.SNOOP_HITM</event>
+		<event alias="b">INST_RETIRED.ANY</event>
+		<formula>a/b</formula>
+	</metric>
+
+	<metric name="metric_LLC total HIT clean line forwards (per instr) (excludes LLC prefetches)">
+		<throughput-metric-name>metric_LLC total HIT clean line forwards per txn (excludes LLC prefetches)</throughput-metric-name>
+		<event alias="a">OCR.READS_TO_CORE.REMOTE_CACHE.SNOOP_HIT_WITH_FWD</event>
+		<event alias="b">INST_RETIRED.ANY</event>
+		<formula>a/b</formula>
+	</metric>
+	
+	<metric name="metric_Load_L3_Miss_Latency_using_ORO_events(ns)">
+		<event alias="a">OFFCORE_REQUESTS_OUTSTANDING.L3_MISS_DEMAND_DATA_RD</event>
+		<event alias="b">OFFCORE_REQUESTS.L3_MISS_DEMAND_DATA_RD</event>		
+		<event alias="c">CPU_CLK_UNHALTED.THREAD</event>
+		<event alias="d">CPU_CLK_UNHALTED.REF_TSC</event>
+		<constant alias="e">system.tsc_freq</constant>
+		<formula>1000000000*(a/b)/(c/d*e)</formula>
+	</metric>	
+
+<!--
+	<metric name="metric_NUMA %_Reads addressed to local DRAM">
+		<event alias="a">UNC_CHA_TOR_INSERTS.IA_MISS_DRD_LOCAL</event>
+		<event alias="b">UNC_CHA_TOR_INSERTS.IA_MISS_DRD_PREF_LOCAL</event>
+		<event alias="c">UNC_CHA_TOR_INSERTS.IA_MISS_DRD_REMOTE</event>
+		<event alias="d">UNC_CHA_TOR_INSERTS.IA_MISS_DRD_PREF_REMOTE</event>
+		<formula>100*(a+b)/(a+b+c+d)</formula>
+	</metric>
+
+	<metric name="metric_NUMA %_Reads addressed to remote DRAM">
+		<event alias="a">UNC_CHA_TOR_INSERTS.IA_MISS_DRD_LOCAL</event>
+		<event alias="b">UNC_CHA_TOR_INSERTS.IA_MISS_DRD_PREF_LOCAL</event>
+		<event alias="c">UNC_CHA_TOR_INSERTS.IA_MISS_DRD_REMOTE</event>
+		<event alias="d">UNC_CHA_TOR_INSERTS.IA_MISS_DRD_PREF_REMOTE</event>
+		<formula>100*(c+d)/(a+b+c+d)</formula>
+	</metric>
+-->
+
+<!-- DDR memory read bandwidth (MB/sec) calculated by the number of CAS read commands * 64 bytes, including: RD_REG, RD_PRE_REG, RD_UNDERFILL and RD_PRE_UNDERFILL CAS. -->
+	<metric name="metric_memory bandwidth read (MB/sec)">
+		<event alias="a">UNC_M_CAS_COUNT_SCH0.RD</event>
+		<event alias="b">UNC_M_CAS_COUNT_SCH1.RD</event>
+		<formula>(a+b)*64/1000000</formula>
+	</metric>
+	
+<!-- DDR memory write bandwidth (MB/sec) calculated by the number of CAS writes commands * 64 bytes, including: WR_PRE and WR_NONPRE. -->
+	<metric name="metric_memory bandwidth write (MB/sec)">
+		<event alias="a">UNC_M_CAS_COUNT_SCH0.WR</event>
+		<event alias="b">UNC_M_CAS_COUNT_SCH1.WR</event>
+		<formula>(a+b)*64/1000000</formula>
+	</metric>
+
+<!-- DDR memory bandwidth (MB/sec) calculated by the number of CAS reads and writes * 64 bytes. Includes all CAS commands. -->
+	<metric name="metric_memory bandwidth total (MB/sec)">
+		<event alias="a">UNC_M_CAS_COUNT_SCH0.RD</event>
+		<event alias="b">UNC_M_CAS_COUNT_SCH1.RD</event>
+		<event alias="c">UNC_M_CAS_COUNT_SCH0.WR</event>
+		<event alias="d">UNC_M_CAS_COUNT_SCH1.WR</event>
+		<formula>(a+b+c+d)*64/1000000</formula>
+	</metric>
+
+<!-- VERIFY THAT THESE ARE STILL 1/2 CLOCK DOMAIN --> 
+    <metric name="metric_memory RPQ PCH0 read latency (ns)">
+        <event alias="a">UNC_M_CLOCKTICKS</event>
+        <event alias="b">UNC_M_RPQ_INSERTS.PCH0</event>
+        <event alias="c">UNC_M_RPQ_OCCUPANCY_SCH0_PCH0</event>
+        <event alias="d">UNC_M_RPQ_OCCUPANCY_SCH1_PCH0</event>
+        <constant alias="socket_count">system.socket_count</constant>
+         <!-- Assumed 4 memory channels populated in each socket; if not change the constant below -->
+        <constant alias="channels_populated_per_socket">4</constant>
+       <formula>(((c+d)/b)/((a/2)/(socket_count*channels_populated_per_socket)))*1000000000</formula>
+       <formula socket="0">(((c[0]+d[0])/b[0])/((a[0]/2)/(channels_populated_per_socket)))*1000000000</formula>
+    </metric>
+
+    <metric name="metric_memory RPQ PCH1 read latency (ns)">
+        <event alias="a">UNC_M_CLOCKTICKS</event>
+        <event alias="b">UNC_M_RPQ_INSERTS.PCH1</event>
+        <event alias="c">UNC_M_RPQ_OCCUPANCY_SCH0_PCH1</event>
+		<event alias="d">UNC_M_RPQ_OCCUPANCY_SCH1_PCH1</event>
+        <constant alias="socket_count">system.socket_count</constant>
+         <!-- Assumed 4 memory channels populated in each socket; if not change the constant below -->
+        <constant alias="channels_populated_per_socket">4</constant>
+       <formula>(((c+d)/b)/((a/2)/(socket_count*channels_populated_per_socket)))*1000000000</formula>
+       <formula socket="0">(((c[0]+d[0])/b[0])/((a[0]/2)/(channels_populated_per_socket)))*1000000000</formula>
+    </metric>
+
+<!--
+	<metric name="metric_UPI Data transmit BW (MB/sec) (only data)">
+		<event alias="a">UNC_UPI_TxL_FLITS.ALL_DATA</event>
+		<formula>a*(64/9.0)/1000000</formula>
+	</metric>
+-->
+
+	<metric name="metric_core c6 residency %">
+		<event alias="a">MSR_EVENT:msr=0x3FD:type=FREERUN:scope=THREAD</event>
+		<event alias="b">TSC</event>
+		<formula>100*a/b</formula>
+	</metric>
+
+	<metric name="metric_package c6 residency %">
+		<event alias="a">MSR_EVENT:msr=0x3F9:type=FREERUN:scope=PACKAGE</event>
+		<event alias="b">TSC</event>
+		<constant alias="cpu_count">system.sockets[0].cpus.count</constant>
+		<formula>100*a*cpu_count/b</formula>
+	</metric>
+
+	<metric name="metric_package c2 residency %">
+		<event alias="a">MSR_EVENT:msr=0x60D:type=FREERUN:scope=PACKAGE</event>
+		<event alias="b">TSC</event>
+		<constant alias="cpu_count">system.sockets[0].cpus.count</constant>  
+		<formula>100*a*cpu_count/b</formula>
+	</metric>
+
+	<metric name="metric_core PAUSE instr executions per instr">
+		<throughput-metric-name>metric_core PAUSE instr executions per txn</throughput-metric-name>
+		<event alias="a">CPU_CLK_UNHALTED.PAUSE_INST</event>
+		<event alias="c">INST_RETIRED.ANY</event>
+		<formula>a/c</formula>
+	</metric>
+
+	<metric name="metric_CHA % cyles Fast asserted">
+		<event alias="a">UNC_CHA_DISTRESS_ASSERTED.DPT_ANY</event>
+		<event alias="c">UNC_CHA_CLOCKTICKS</event>
+		<formula>100*a/c</formula>
+	</metric>
+
+	<metric name="metric_CHA % cyles Fast asserted for dynamic prefetch throttle">
+		<event alias="b">UNC_CHACMS_DISTRESS_ASSERTED</event> 
+		<event alias="c">UNC_CHACMS_CLOCKTICKS</event> 
+		<formula>100*b/c</formula>
+	</metric>
+
+    <metric name="metric_CHA RxC IRQ latency (ns)">
+        <event alias="a">UNC_CHA_RxC_OCCUPANCY.IRQ</event>
+        <event alias="b">UNC_CHA_RxC_INSERTS.IRQ</event>
+        <event alias="c">UNC_CHA_CLOCKTICKS</event>
+       <constant alias="socket_count">system.socket_count</constant>
+		<!-- The following formula should automatically compute the number of active CHA/cache slices,
+			even when some cores are offlined -->
+       <constant alias="d">system.cha_count/system.socket_count</constant>
+         <formula>1000000000*(a/b)/(c/(d*socket_count))</formula>
+        <formula socket="0">1000000000*(a[0]/b[0])/(c[0]/d)</formula>
+    </metric>
+
+	<metric name="metric_loads per instr">
+		<throughput-metric-name>metric_loads per txn</throughput-metric-name>
+		<event alias="a">MEM_INST_RETIRED.ALL_LOADS</event>
+		<event alias="b">INST_RETIRED.ANY</event>
+		<formula>a/b</formula>
+	</metric>
+
+	<metric name="metric_stores per instr">
+		<throughput-metric-name>metric_stores per txn</throughput-metric-name>
+		<event alias="a">MEM_INST_RETIRED.ALL_STORES</event>
+		<event alias="b">INST_RETIRED.ANY</event>
+		<formula>a/b</formula>
+	</metric>	
+
+	<metric name="metric_locks retired per instr">
+		<throughput-metric-name>metric_locks retired per txn</throughput-metric-name>
+		<event alias="a">MEM_INST_RETIRED.LOCK_LOADS</event>
+		<event alias="b">INST_RETIRED.ANY</event>
+		<formula>a/b</formula>
+	</metric>	
+
+	<metric name="metric_streaming stores per instr">
+		<throughput-metric-name>metric_streaming stores (full line) per txn</throughput-metric-name>
+		<event alias="a">OCR.STREAMING_WR.ANY_RESPONSE</event>
+		<event alias="b">INST_RETIRED.ANY</event>
+		<formula>a/b</formula>
+	</metric>	
+
+	<metric name="metric_L1D demand data read hits per instr">
+		<throughput-metric-name>metric_L1D demand data read hits per txn</throughput-metric-name>
+		<event alias="a">MEM_LOAD_RETIRED.L1_HIT</event>
+		<event alias="b">INST_RETIRED.ANY</event>
+		<formula>a/b</formula>
+	</metric>
+
+	<metric name="metric_L1-I code read misses (w/ prefetches) per instr">
+		<throughput-metric-name>metric_L1I code read misses (includes prefetches) per txn</throughput-metric-name>
+		<event alias="a">L2_RQSTS.ALL_CODE_RD</event>
+		<event alias="b">INST_RETIRED.ANY</event>
+		<formula>a/b</formula>
+	</metric>
+
+	<metric name="metric_L2 demand data read hits per instr">
+		<throughput-metric-name>metric_L2 demand data read hits per txn</throughput-metric-name>
+		<event alias="a">MEM_LOAD_RETIRED.L2_HIT</event>
+		<event alias="b">INST_RETIRED.ANY</event>
+		<formula>a/b</formula>
+	</metric>
+
+ 	<metric name="metric_L2 demand data read MPI">
+		<throughput-metric-name>metric_L2 demand data read misses per txn</throughput-metric-name>
+		<event alias="a">MEM_LOAD_RETIRED.L2_MISS</event>
+		<event alias="b">INST_RETIRED.ANY</event>
+		<formula>a/b</formula>
+	</metric>
+	
+	<metric name="metric_L2 demand code MPI">
+		<throughput-metric-name>metric_L2 demand code misses per txn</throughput-metric-name>
+		<event alias="a">L2_RQSTS.CODE_RD_MISS</event>
+		<event alias="b">INST_RETIRED.ANY</event>
+		<formula>a/b</formula>
+	</metric>
+
+	<metric name="metric_L2 % of all lines evicted that are unused prefetches">
+		<event alias="a">L2_LINES_OUT.USELESS_HWPF</event>
+		<event alias="b">L2_LINES_OUT.NON_SILENT</event>
+		<event alias="c">L2_LINES_OUT.SILENT</event>
+		<constant alias="threads">system.sockets[0][0].size</constant>
+		<formula>100*a/(b+(c/threads))</formula>
+	</metric>
+
+	<metric name="metric_L2 % of L2 evictions that are allocated into L3">
+		<event alias="a">L2_LINES_OUT.NON_SILENT</event>
+		<event alias="b">IDI_MISC.WB_DOWNGRADE</event>
+		<formula>100*(a-b)/a</formula>
+	</metric>
+
+	<metric name="metric_L2 % of L2 evictions that are NOT allocated into L3">
+		<event alias="a">L2_LINES_OUT.NON_SILENT</event>
+		<event alias="b">IDI_MISC.WB_DOWNGRADE</event>
+		<formula>100*b/a</formula>
+	</metric>
+
+<!-- includes prefetch and demand data reads -->
+	<metric name="metric_data_read_L2_Miss_Latency_using_ORO_events(ns)">
+		<event alias="a">OFFCORE_REQUESTS_OUTSTANDING.DATA_RD</event>
+		<event alias="b">OFFCORE_REQUESTS.DATA_RD</event>
+		<event alias="c">CPU_CLK_UNHALTED.THREAD</event>
+		<event alias="d">CPU_CLK_UNHALTED.REF_TSC</event>
+		<constant alias="e">system.tsc_freq</constant>
+		<formula>1000000000*(a/b)/(c/d*e)</formula>
+	</metric>
+
+	<metric name="metric_LLC code references hit in LLC per instr (prefetches included)">
+		<throughput-metric-name>metric_LLC code references hit in LLC per txn (prefetches included)</throughput-metric-name>
+		<event alias="b">UNC_CHA_TOR_INSERTS.IA_HIT_CRD</event>
+		<event alias="d">INST_RETIRED.ANY</event>
+		<formula>b/d</formula>
+	</metric>
+
+	<metric name="metric_LLC data read references hit in LLC per instr (prefetches included)">
+		<throughput-metric-name>metric_LLC data read references hit in LLC per txn (prefetches included)</throughput-metric-name>
+		<event alias="a">UNC_CHA_TOR_INSERTS.IA_HIT_LLCPREFDATA</event>
+		<event alias="b">UNC_CHA_TOR_INSERTS.IA_HIT_DRD</event>
+		<event alias="c">UNC_CHA_TOR_INSERTS.IA_HIT_DRD_PREF</event>
+		<event alias="d">INST_RETIRED.ANY</event>
+		<formula>(a+b+c)/d</formula>
+	</metric>
+
+	<metric name="metric_LLC RFO references hit in LLC per instr (prefetches included)">
+		<throughput-metric-name>metric_LLC RFO references hit in LLC per txn (prefetches included)</throughput-metric-name>
+		<event alias="a">UNC_CHA_TOR_INSERTS.IA_HIT_LLCPREFRFO</event>
+		<event alias="b">UNC_CHA_TOR_INSERTS.IA_HIT_RFO</event>
+		<event alias="c">UNC_CHA_TOR_INSERTS.IA_HIT_RFO_PREF</event>
+		<event alias="d">INST_RETIRED.ANY</event>
+		<formula>(a+b+c)/d</formula>
+	</metric>
+
+	<metric name="metric_LLC data read MPI (demand+prefetch)">
+		<throughput-metric-name>metric_LLC data read (demand+prefetch) misses per txn</throughput-metric-name>
+		<event alias="a">UNC_CHA_TOR_INSERTS.IA_MISS_LLCPREFDATA</event>
+		<event alias="b">UNC_CHA_TOR_INSERTS.IA_MISS_DRD</event>
+		<event alias="c">UNC_CHA_TOR_INSERTS.IA_MISS_DRD_PREF</event>
+		<event alias="d">INST_RETIRED.ANY</event>
+		<formula>(a+b+c)/d</formula>
+	</metric>
+
+	<metric name="metric_LLC RFO read MPI (demand+prefetch)">
+		<throughput-metric-name>metric_LLC RFO read (demand+prefetch) misses per txn</throughput-metric-name>
+		<event alias="a">UNC_CHA_TOR_INSERTS.IA_MISS_LLCPREFRFO</event>
+		<event alias="b">UNC_CHA_TOR_INSERTS.IA_MISS_RFO</event>
+		<event alias="c">UNC_CHA_TOR_INSERTS.IA_MISS_RFO_PREF</event>
+		<event alias="d">INST_RETIRED.ANY</event>
+		<formula>(a+b+c)/d</formula>
+	</metric>
+
+	<metric name="metric_LLC code read MPI (demand+prefetch)">
+		<throughput-metric-name>metric_LLC code read (demand+prefetch) misses per txn</throughput-metric-name>
+		<event alias="b">UNC_CHA_TOR_INSERTS.IA_MISS_CRD</event>
+		<event alias="d">INST_RETIRED.ANY</event>
+		<formula>b/d</formula>
+	</metric>
+
+	<metric name="metric_LLC page walk MPI">
+		<throughput-metric-name>metric_LLC page walk misses per txn</throughput-metric-name>
+		<event alias="a">UNC_CHA_TOR_INSERTS.IA_MISS_DRDPTE</event>
+		<event alias="b">INST_RETIRED.ANY</event>
+		<formula>a/b</formula>
+	</metric>
+
+	<metric name="metric_Average LLC demand data read miss latency (in ns)">
+		<event alias="a">UNC_CHA_TOR_OCCUPANCY.IA_MISS_DRD</event>
+		<event alias="b">UNC_CHA_TOR_INSERTS.IA_MISS_DRD</event>
+		<event alias="c">UNC_CHA_CLOCKTICKS</event>
+		<constant alias="socket_count">system.socket_count</constant>
+		<!-- The following formula should automatically compute the number of active CHA/cache slices,
+			even when some cores are offlined -->
+		<constant alias="d">system.cha_count/system.socket_count</constant>
+		<formula>1000000000*(a/b)/(c/(d*socket_count))</formula>
+		<formula socket="0">1000000000*(a[0]/b[0])/(c[0]/d)</formula>
+	</metric>
+
+	<metric name="metric_Average LLC demand RFO miss latency (in ns)">
+		<event alias="a">UNC_CHA_TOR_OCCUPANCY.IA_MISS_RFO</event>
+		<event alias="b">UNC_CHA_TOR_INSERTS.IA_MISS_RFO</event>
+		<event alias="c">UNC_CHA_CLOCKTICKS</event>
+		<constant alias="socket_count">system.socket_count</constant>
+		<!-- The following formula should automatically compute the number of active CHA/cache slices,
+			even when some cores are offlined -->
+		<constant alias="d">system.cha_count/system.socket_count</constant>
+		<formula>1000000000*(a/b)/(c/(d*socket_count))</formula>
+		<formula socket="0">1000000000*(a[0]/b[0])/(c[0]/d)</formula>
+	</metric>
+
+<!--
+	<metric name="metric_Average LLC demand data read miss latency for LOCAL requests (in ns)">
+		<event alias="a">UNC_CHA_TOR_OCCUPANCY.IA_MISS_DRD_LOCAL</event>
+		<event alias="b">UNC_CHA_TOR_INSERTS.IA_MISS_DRD_LOCAL</event>
+		<event alias="c">UNC_CHA_CLOCKTICKS</event>
+		<constant alias="socket_count">system.socket_count</constant>
+		<constant alias="d">system.cha_count/system.socket_count</constant>
+		<formula>1000000000*(a/b)/(c/(d*socket_count))</formula>
+		<formula socket="0">1000000000*(a[0]/b[0])/(c[0]/d)</formula>
+	</metric>
+
+	<metric name="metric_Average LLC demand data read miss latency for REMOTE requests (in ns)">
+		<event alias="a">UNC_CHA_TOR_OCCUPANCY.IA_MISS_DRD_REMOTE</event>
+		<event alias="b">UNC_CHA_TOR_INSERTS.IA_MISS_DRD_REMOTE</event>
+		<event alias="c">UNC_CHA_CLOCKTICKS</event>
+		<constant alias="socket_count">system.socket_count</constant>
+		<constant alias="d">system.cha_count/system.socket_count</constant>
+		<formula>1000000000*(a/b)/(c/(d*socket_count))</formula>
+		<formula socket="0">1000000000*(a[0]/b[0])/(c[0]/d)</formula>
+	</metric>
+-->
+	<metric name="metric_Average LLC demand data read miss to DRAM latency (in ns)">
+		<event alias="a">UNC_CHA_TOR_OCCUPANCY.IA_MISS_DRD_DDR</event>
+		<event alias="b">UNC_CHA_TOR_INSERTS.IA_MISS_DRD_DDR</event>
+		<event alias="c">UNC_CHA_CLOCKTICKS</event>
+		<constant alias="socket_count">system.socket_count</constant>
+		<!-- The following formula should automatically compute the number of active CHA/cache slices,
+			even when some cores are offlined -->
+		<constant alias="d">system.cha_count/system.socket_count</constant>
+		<formula>1000000000*(a/b)/(c/(d*socket_count))</formula>
+		<formula socket="0">1000000000*(a[0]/b[0])/(c[0]/d)</formula>
+	</metric>
+
+	<metric name="metric_LLC % SpecI2M  vs total Ownership req">
+		<event alias="a">UNC_CHA_TOR_INSERTS.IA_SPECITOM</event>
+		<event alias="b">UNC_CHA_TOR_INSERTS.IA_MISS_LLCPREFRFO</event>
+		<event alias="c">UNC_CHA_TOR_INSERTS.IA_MISS_RFO</event>
+		<event alias="d">UNC_CHA_TOR_INSERTS.IA_MISS_RFO_PREF</event>
+		<formula>(a)/(a+b+c+d)</formula>
+	</metric>
+
+	<metric name="metric_TOR DRD miss avg entries (demand+prefetch)">
+		<event alias="a">UNC_CHA_TOR_OCCUPANCY.IA_MISS_DRD</event>
+		<event alias="b">UNC_CHA_TOR_OCCUPANCY.IA_MISS_LLCPREFDATA</event>
+		<event alias="c">UNC_CHA_TOR_OCCUPANCY.IA_MISS_DRD_PREF</event>
+		<event alias="d">UNC_CHA_CLOCKTICKS</event>
+		<formula>(a+b+c)/d</formula>
+	</metric>
+
+	<metric name="metric_TOR RFO miss avg entries (demand+prefetch">
+		<event alias="a">UNC_CHA_TOR_OCCUPANCY.IA_MISS_RFO</event>
+		<event alias="b">UNC_CHA_TOR_OCCUPANCY.IA_MISS_LLCPREFRFO</event>
+		<event alias="c">UNC_CHA_TOR_OCCUPANCY.IA_MISS_RFO_PREF</event>
+		<event alias="d">UNC_CHA_CLOCKTICKS</event>
+		<formula>(a+b+c)/d</formula>
+	</metric>
+
+	<metric name="metric_SF snoop filter capacity evictions (per instr)">
+		<throughput-metric-name>metric_SF snoop filter capacity evictions per txn</throughput-metric-name>
+		<event alias="a">UNC_CHA_SF_EVICTION.M_STATE</event>
+		<event alias="b">UNC_CHA_SF_EVICTION.S_STATE</event>
+		<event alias="c">UNC_CHA_SF_EVICTION.E_STATE</event>
+		<event alias="d">INST_RETIRED.ANY</event>
+		<formula>(a+b+c)/d</formula>
+	</metric>
+
+	<metric name="metric_SF % of L3 accesses that result in SF capacity evictions">
+		<event alias="a">UNC_CHA_SF_EVICTION.M_STATE</event>
+		<event alias="b">UNC_CHA_SF_EVICTION.S_STATE</event>
+		<event alias="c">UNC_CHA_SF_EVICTION.E_STATE</event>
+		<event alias="d">L2_LINES_IN.ALL</event>
+		<formula>100*(a+b+c)/d</formula>
+	</metric>
+
+	<metric name="metric_ITLB (2nd level) MPI">
+		<throughput-metric-name>metric_ITLB (2nd level) misses per txn</throughput-metric-name>
+		<event alias="a">ITLB_MISSES.WALK_COMPLETED</event>
+		<event alias="b">INST_RETIRED.ANY</event>
+		<formula>a/b</formula>
+	</metric>
+
+	<metric name="metric_ITLB (2nd level) large page MPI">
+		<throughput-metric-name>metric_ITLB (2nd level) large page misses per txn</throughput-metric-name>
+		<event alias="a">ITLB_MISSES.WALK_COMPLETED_2M_4M</event>
+		<event alias="b">INST_RETIRED.ANY</event>
+		<formula>a/b</formula>
+	</metric>
+
+	<metric name="metric_STLB data page hits per instr">
+		<throughput-metric-name>metric_STLB data page hits per txn</throughput-metric-name>
+		<event alias="a">DTLB_LOAD_MISSES.STLB_HIT</event>
+		<event alias="b">INST_RETIRED.ANY</event>
+		<formula>a/b</formula>
+	</metric>
+
+	<metric name="metric_DTLB (2nd level) load MPI">
+		<throughput-metric-name>metric_DTLB (2nd level) load misses per txn</throughput-metric-name>
+		<event alias="a">DTLB_LOAD_MISSES.WALK_COMPLETED</event>
+		<event alias="b">INST_RETIRED.ANY</event>
+		<formula>a/b</formula>
+	</metric>
+
+	<metric name="metric_DTLB (2nd level) 4KB page load MPI">
+		<throughput-metric-name>metric_DTLB (2nd level) 4KB page load misses per txn</throughput-metric-name>
+		<event alias="a">DTLB_LOAD_MISSES.WALK_COMPLETED</event>
+		<event alias="b">DTLB_LOAD_MISSES.WALK_COMPLETED_2M_4M</event>
+		<event alias="c">DTLB_LOAD_MISSES.WALK_COMPLETED_1G</event>
+		<event alias="d">INST_RETIRED.ANY</event>
+		<formula>(a-b-c)/d</formula>
+	</metric>
+	
+	<metric name="metric_DTLB (2nd level) 2MB large page load MPI">
+		<throughput-metric-name>metric_DTLB (2nd level) 2MB large page load misses per txn</throughput-metric-name>
+		<event alias="a">DTLB_LOAD_MISSES.WALK_COMPLETED_2M_4M</event>
+		<event alias="b">INST_RETIRED.ANY</event>
+		<formula>a/b</formula>
+	</metric>
+
+	<metric name="metric_DTLB (2nd level) 1GB large page load MPI">
+		<throughput-metric-name>metric_DTLB (2nd level) 1GB large page load misses per txn</throughput-metric-name>
+		<event alias="a">DTLB_LOAD_MISSES.WALK_COMPLETED_1G</event>
+		<event alias="b">INST_RETIRED.ANY</event>
+		<formula>a/b</formula>
+	</metric>
+	
+	<metric name="metric_DTLB (2nd level) store MPI">
+		<throughput-metric-name>metric_DTLB (2nd level) store misses per txn</throughput-metric-name>
+		<event alias="a">DTLB_STORE_MISSES.WALK_COMPLETED</event>
+		<event alias="b">INST_RETIRED.ANY</event>
+		<formula>a/b</formula>
+	</metric>
+
+	<metric name="metric_DTLB load miss latency (in core clks)">
+		<event alias="a">DTLB_LOAD_MISSES.WALK_ACTIVE</event>
+		<event alias="b">DTLB_LOAD_MISSES.WALK_COMPLETED</event>
+		<formula>a/b</formula>
+	</metric>
+
+	<metric name="metric_DTLB store miss latency (in core clks)">
+		<event alias="a">DTLB_STORE_MISSES.WALK_ACTIVE</event>
+		<event alias="b">DTLB_STORE_MISSES.WALK_COMPLETED</event>
+		<formula>a/b</formula>
+	</metric>
+
+	<metric name="metric_ITLB miss latency (in core clks)">
+		<event alias="a">ITLB_MISSES.WALK_ACTIVE</event>
+		<event alias="b">ITLB_MISSES.WALK_COMPLETED</event>
+		<formula>a/b</formula>
+	</metric>
+<!--
+	<metric name="metric_NUMA %_RFOs addressed to local DRAM">
+		<event alias="a">UNC_CHA_TOR_INSERTS.IA_MISS_RFO_LOCAL</event>
+		<event alias="b">UNC_CHA_TOR_INSERTS.IA_MISS_RFO_PREF_LOCAL</event>
+		<event alias="c">UNC_CHA_TOR_INSERTS.IA_MISS_RFO_REMOTE</event>
+		<event alias="d">UNC_CHA_TOR_INSERTS.IA_MISS_RFO_PREF_REMOTE</event>
+		<formula>100*(a+b)/(a+b+c+d)</formula>
+	</metric>
+
+	<metric name="metric_NUMA %_RFOs addressed to remote DRAM">
+		<event alias="a">UNC_CHA_TOR_INSERTS.IA_MISS_RFO_LOCAL</event>
+		<event alias="b">UNC_CHA_TOR_INSERTS.IA_MISS_RFO_PREF_LOCAL</event>
+		<event alias="c">UNC_CHA_TOR_INSERTS.IA_MISS_RFO_REMOTE</event>
+		<event alias="d">UNC_CHA_TOR_INSERTS.IA_MISS_RFO_PREF_REMOTE</event>
+		<formula>100*(c+d)/(a+b+c+d)</formula>
+	</metric>
+-->
+<!-- UPI transmit utilization of data and non-data; does not include time in C6 -->
+<!--
+	<metric name="metric_UPI Transmit utilization_% (includes control)">
+		<constant alias="socket_count">system.socket_count</constant>
+		<event alias="a">UNC_UPI_CLOCKTICKS</event>
+		<event alias="tsc">TSC</event>
+		<event alias="f">UNC_UPI_L1_POWER_CYCLES</event>
+		<event alias="c6">MSR_EVENT:msr=0x3F9:type=FREERUN:scope=PACKAGE</event>
+		<event alias="g">UNC_UPI_TxL_FLITS.ALL_DATA</event>
+		<event alias="h">UNC_UPI_TxL_FLITS.NON_DATA</event>
+		<constant alias="d">system.sockets[0].cores.count</constant>
+		<constant alias="threads">system.sockets[0][0].size</constant>      
+		<formula>100*((g+h)/3)/(((((tsc/(d*threads)) / ((tsc/(d*threads)) - c6))*(a-f))*5/6))</formula>
+	</metric>
+
+
+    <metric name="metric_UPI % cycles transmit link is half-width (L0p)">
+        <event alias="a">UNC_UPI_TxL0P_POWER_CYCLES</event>
+        <event alias="b">UNC_UPI_CLOCKTICKS</event>
+        <event alias="f">UNC_UPI_L1_POWER_CYCLES</event>
+        <formula>100*(a/(b-f))</formula>
+    </metric>
+
+    <metric name="metric_UPI % cycles receive link is half-width (L0p)">
+        <event alias="a">UNC_UPI_RxL0P_POWER_CYCLES</event>
+        <event alias="b">UNC_UPI_CLOCKTICKS</event>
+        <event alias="f">UNC_UPI_L1_POWER_CYCLES</event>
+        <formula>100*(a/(b-f))</formula>
+    </metric>
+-->
+
+<!-- For SPR A0 requires the disable of CHA clock modulation: Set bit 12 (Disable_clockmod) in CBO_sad_CR_clock_modulation_rate_cfg -->
+<!-- The number of reads vs. all requests sent by all home agents -->
+    <metric name="metric_HA - Reads vs. all requests">
+      <event alias="a">UNC_CHA_REQUESTS.READS_LOCAL</event>
+      <event alias="b">UNC_CHA_REQUESTS.WRITES_LOCAL</event>
+      <event alias="c">UNC_CHA_REQUESTS.READS_REMOTE</event>
+      <event alias="d">UNC_CHA_REQUESTS.WRITES_REMOTE</event>
+      <formula>(a+c)/(a+b+c+d)</formula>
+    </metric>
+
+<!-- For SPR A0 requires the disable of CHA clock modulation: Set bit 12 (Disable_clockmod) in CBO_sad_CR_clock_modulation_rate_cfg -->
+<!-- The number of writes vs. all requests sent by all home agents -->
+    <metric name="metric_HA - Writes vs. all requests">
+      <event alias="a">UNC_CHA_REQUESTS.READS_LOCAL</event>
+      <event alias="b">UNC_CHA_REQUESTS.WRITES_LOCAL</event>
+      <event alias="c">UNC_CHA_REQUESTS.READS_REMOTE</event>
+      <event alias="d">UNC_CHA_REQUESTS.WRITES_REMOTE</event>
+      <formula>(b+d)/(a+b+c+d)</formula>
+    </metric>
+
+<!-- For SPR A0 requires the disable of CHA clock modulation: Set bit 12 (Disable_clockmod) in CBO_sad_CR_clock_modulation_rate_cfg -->
+<!-- The percentage of read requests that are local sent by all home agents -->    
+<!--
+	<metric name="metric_HA % of all reads that are local">
+      <event alias="a">UNC_CHA_REQUESTS.READS_LOCAL</event>
+      <event alias="b">UNC_CHA_REQUESTS.READS_REMOTE</event>
+      <formula>100*a/(a+b)</formula>
+    </metric>
+-->
+<!-- For SPR A0 requires the disable of CHA clock modulation: Set bit 12 (Disable_clockmod) in CBO_sad_CR_clock_modulation_rate_cfg -->
+<!-- The percentage of write requests that are local sent by all home agents -->    
+<!--
+	<metric name="metric_HA % of all writes that are local">
+      <event alias="a">UNC_CHA_REQUESTS.WRITES_LOCAL</event>
+      <event alias="b">UNC_CHA_REQUESTS.WRITES_REMOTE</event>
+      <formula>100*a/(a+b)</formula>
+    </metric>
+-->
+    <metric name="metric_HA conflict responses per instr">
+        <throughput-metric-name>metric_HA conflict responses per txn</throughput-metric-name>
+      <event alias="a">UNC_CHA_SNOOP_RESP.RSPCNFLCTS</event>
+		<event alias="b">INST_RETIRED.ANY</event>
+		<formula>a/b</formula>
+    </metric>
+
+	<metric name="metric_HA directory lookups that spawned a snoop (per instr)">
+		<throughput-metric-name>metric_HA directory lookups that spawned a snoop (per txn)</throughput-metric-name>
+		<event alias="a">UNC_CHA_DIR_LOOKUP.SNP</event>
+		<event alias="b">INST_RETIRED.ANY</event>
+		<formula>a/b</formula>
+	</metric>
+
+	<metric name="metric_HA directory lookups that did not spawn a snoop (per instr)">
+		<throughput-metric-name>metric_HA directory lookups that did not spawn a snoop (per txn)</throughput-metric-name>
+		<event alias="a">UNC_CHA_DIR_LOOKUP.NO_SNP</event>
+		<event alias="b">INST_RETIRED.ANY</event>
+		<formula>a/b</formula>
+	</metric>
+
+	<metric name="metric_B2CMI directory updates (per instr)">
+		<throughput-metric-name>metric_B2CMI directory updates (per txn)</throughput-metric-name>
+		<event alias="a">UNC_CHA_DIR_UPDATE.HA</event>
+		<event alias="b">UNC_CHA_DIR_UPDATE.TOR</event>
+		<event alias="c">UNC_B2CMI_DIRECTORY_UPDATE.ANY</event>
+		<event alias="d">INST_RETIRED.ANY</event>
+		<formula>(a+b+c)/d</formula>
+	</metric>
+
+	<metric name="metric_B2CMI XPT prefetches (per instr)">
+		<throughput-metric-name>metric_B2CMI XPT prefetches (per txn)</throughput-metric-name>
+		<event alias="a">UNC_B2CMI_PREFCAM_INSERTS.XPT_ALLCH</event>
+		<event alias="c">INST_RETIRED.ANY</event>
+		<formula>a/c</formula>
+	</metric>
+
+	<metric name="metric_M3UPI UPI prefetches (per instr)">
+		<throughput-metric-name>metric_M3UPI UPI prefetches (per txn)</throughput-metric-name>
+		<event alias="a">UNC_B2CMI_PREFCAM_INSERTS.UPI_ALLCH</event>
+		<event alias="c">INST_RETIRED.ANY</event>
+		<formula>a/c</formula>
+	</metric>
+
+	<metric name="metric_B2CMI extra reads from XPT-UPI prefetches (per instr)">
+        <throughput-metric-name>metric_B2CMI useless XPT-UPI prefetches (per txn)</throughput-metric-name>
+		<event alias="a">UNC_B2CMI_PREFCAM_INSERTS.XPT_ALLCH</event>
+		<event alias="b">UNC_B2CMI_PREFCAM_INSERTS.UPI_ALLCH</event>
+		<event alias="c">UNC_B2CMI_PREFCAM_DEMAND_MERGE.XPT_ALLCH</event>
+		<event alias="d">UNC_B2CMI_PREFCAM_DEMAND_MERGE.UPI_ALLCH</event>
+		<event alias="e">INST_RETIRED.ANY</event>
+		<formula>((a+b)-(c+d))/e</formula>
+	</metric>
+
+    <metric name="metric_memory extra write b/w due to directory updates (MB/sec)">
+		<event alias="a">UNC_CHA_DIR_UPDATE.HA</event>
+		<event alias="b">UNC_CHA_DIR_UPDATE.TOR</event>
+		<event alias="c">UNC_B2CMI_DIRECTORY_UPDATE.ANY</event>
+        <formula>(a+b+c)*64/1000000</formula>
+    </metric>
+
+    <metric name="metric_memory extra read b/w due to XPT/UPI prefetches (MB/sec)">
+        <event alias="a">UNC_B2CMI_PREFCAM_INSERTS.XPT_ALLCH</event>
+        <event alias="b">UNC_B2CMI_PREFCAM_DEMAND_MERGE.XPT_ALLCH</event>
+        <event alias="c">UNC_B2CMI_PREFCAM_INSERTS.UPI_ALLCH</event>
+        <event alias="d">UNC_B2CMI_PREFCAM_DEMAND_MERGE.UPI_ALLCH</event>
+        <formula>(a-b+c-d)*64/1000000</formula>
+    </metric>
+
+    <metric name="metric_memory avg entries in RPQ">
+        <event alias="a">UNC_M_CLOCKTICKS</event>
+        <event alias="b">UNC_M_RPQ_OCCUPANCY_SCH0_PCH0</event>
+        <event alias="c">UNC_M_RPQ_OCCUPANCY_SCH1_PCH0</event>
+        <event alias="d">UNC_M_RPQ_OCCUPANCY_SCH0_PCH1</event>
+        <event alias="e">UNC_M_RPQ_OCCUPANCY_SCH1_PCH1</event>
+       <formula>(b+c+d+e)/(a/2)</formula>
+    </metric>
+
+    <metric name="metric_memory avg entries in RPQ when not empty">
+        <event alias="a">UNC_M_RPQ_OCCUPANCY_SCH0_PCH0</event>
+		<event alias="b">UNC_M_RPQ_CYCLES_NE.SCH0_PCH0</event>
+        <event alias="c">UNC_M_RPQ_OCCUPANCY_SCH0_PCH1</event>
+		<event alias="d">UNC_M_RPQ_CYCLES_NE.SCH0_PCH1</event>
+        <event alias="e">UNC_M_RPQ_OCCUPANCY_SCH1_PCH0</event>
+		<event alias="f">UNC_M_RPQ_CYCLES_NE.SCH1_PCH0</event>
+        <event alias="g">UNC_M_RPQ_OCCUPANCY_SCH1_PCH1</event>
+		<event alias="h">UNC_M_RPQ_CYCLES_NE.SCH1_PCH1</event>
+       <formula>(a/b)+(c/d)+(e/f)+(g/h)</formula>
+    </metric>
+
+	<metric name="metric_memory % cycles when RPQ SCH0 PCH0 is empty">
+        <event alias="a">UNC_M_CLOCKTICKS</event>
+        <event alias="c">UNC_M_RPQ_CYCLES_NE.SCH0_PCH0</event>
+       <formula>100*(1-c/(a/2))</formula>
+    </metric>
+
+	<metric name="metric_memory % cycles when RPQ SCH0 PCH0 has 1 or more entries">
+        <event alias="a">UNC_M_CLOCKTICKS</event>
+        <event alias="c">UNC_M_RPQ_CYCLES_NE.SCH0_PCH0</event>
+       <formula>100*c/(a/2)</formula>
+    </metric>
+
+	<metric name="metric_memory % cycles when RPQ SCH0 PCH0 has 10 or more entries">
+		<event alias="a">UNC_M_CLOCKTICKS</event>
+		<event alias="b">UNC_M_RPQ_OCCUPANCY_SCH0_PCH0:t=10</event>
+		<formula>100*b/(a/2)</formula>
+	</metric>
+
+	<metric name="metric_memory % cycles when RPQ SCH0 PCH0 has 20 or more entries">
+		<event alias="a">UNC_M_CLOCKTICKS</event>
+		<event alias="b">UNC_M_RPQ_OCCUPANCY_SCH0_PCH0:t=20</event>
+		<formula>100*b/(a/2)</formula>
+	</metric>
+
+	<metric name="metric_memory % cycles when RPQ SCH0 PCH0 has 30 or more entries">
+		<event alias="a">UNC_M_CLOCKTICKS</event>
+		<event alias="b">UNC_M_RPQ_OCCUPANCY_SCH0_PCH0:t=30</event>
+		<formula>100*b/(a/2)</formula>
+    </metric>
+
+	<metric name="metric_memory % cycles when SCH0 PCH0 RPQ is full">
+		<event alias="a">UNC_M_CLOCKTICKS</event>
+		<event alias="b">UNC_M_RPQ_OCCUPANCY_SCH0_PCH0:t=32</event>
+		<formula>100*b/(a/2)</formula>
+    </metric>
+
+	<metric name="metric_memory avg entries in WPQ">
+        <event alias="a">UNC_M_CLOCKTICKS</event>
+        <event alias="b">UNC_M_WPQ_OCCUPANCY_SCH0_PCH0</event>
+        <event alias="c">UNC_M_WPQ_OCCUPANCY_SCH1_PCH0</event>
+        <event alias="d">UNC_M_WPQ_OCCUPANCY_SCH0_PCH1</event>
+        <event alias="e">UNC_M_WPQ_OCCUPANCY_SCH1_PCH1</event>
+       <formula>(b+c+d+e)/(a/2)</formula>
+    </metric>
+
+	<metric name="metric_CHA % OSB Loc InvItoE">
+		<event alias="a">UNC_CHA_OSB.LOCAL_INVITOE</event>
+        <event alias="b">UNC_CHA_REQUESTS.INVITOE_LOCAL</event>
+		<formula>100*a/b</formula>
+	</metric>
+
+	<metric name="metric_CHA % OSB Rem InvItoE">
+		<event alias="a">UNC_CHA_OSB.REMOTE_READINVITOE</event>
+        <event alias="b">UNC_CHA_REQUESTS.INVITOE_REMOTE</event>
+		<formula>100*a/b</formula>
+	</metric>
+
+<!-- SPR A0 - Disable CHA clock modulation: Set bit 12 (Disable_clockmod) in CBO_sad_CR_clock_modulation_rate_cfg to make them work on A0 -->
+<!--
+	<metric name="metric_CHA % OSB Loc Read">
+		<event alias="a">UNC_CHA_OSB.LOCAL_READ</event>
+        <event alias="b">UNC_CHA_REQUESTS.READS_LOCAL</event>
+		<formula>100*a/b</formula>
+	</metric>
+-->
+<!-- SPR A0 - Disable CHA clock modulation: Set bit 12 (Disable_clockmod) in CBO_sad_CR_clock_modulation_rate_cfg to make them work on A0 -->
+<!--
+	<metric name="metric_CHA % OSB Rem Read">
+		<event alias="a">UNC_CHA_OSB.REMOTE_READ</event>
+        <event alias="b">UNC_CHA_REQUESTS.READS_REMOTE</event>
+		<formula>100*a/b</formula>
+	</metric>
+-->
+    <metric name="metric_CHA RxC IRQ avg entries">
+        <event alias="a">UNC_CHA_RxC_OCCUPANCY.IRQ</event>
+        <event alias="c">UNC_CHA_CLOCKTICKS</event>
+        <formula>a/c</formula>
+    </metric>
+	
+    <metric name="metric_CHA RxC IRQ % cycles when Q has 18 or more entries">
+        <event alias="a">UNC_CHA_CLOCKTICKS</event>
+        <event alias="c">UNC_CHA_RxC_OCCUPANCY.IRQ:t=18</event>
+       <formula>100*c/a</formula>
+    </metric>
+   
+	<metric name="metric_B2CMI Rd Trk avg entries">
+		<event alias="a">UNC_B2CMI_TRACKER_OCCUPANCY.CH0</event>
+		<event alias="c">UNC_CHA_CLOCKTICKS</event>
+		<constant alias="socket_count">system.socket_count</constant>
+		<constant alias="d">system.cha_count/system.socket_count</constant>
+		<constant alias="mcs_populated_per_socket">8</constant>
+		<formula>(a/mcs_populated_per_socket)/(c/(d*socket_count))</formula>
+		<formula socket="0">(a[0]/mcs_populated_per_socket)/(c[0]/d)</formula>
+	</metric>
+
+<!-- Measures the average M2M read tracker latency XPT prefetches are removed from the calculation since XPT prefetches are inserted into M2M tracker queue but are then removed and do not increment occupancy. -->
+	<metric name="metric_B2CMI Rd Trk Latency (ns)">
+		<event alias="a">UNC_B2CMI_TRACKER_OCCUPANCY.CH0</event>
+		<event alias="b">UNC_B2CMI_TRACKER_INSERTS.CH0</event>
+		<event alias="c">UNC_CHA_CLOCKTICKS</event>
+		<constant alias="socket_count">system.socket_count</constant>
+		<constant alias="d">system.cha_count/system.socket_count</constant>
+		<event alias="f">UNC_CHA_REQUESTS.READS_LOCAL</event>
+		<event alias="g">UNC_B2CMI_PREFCAM_DEMAND_MERGE.ALL_XPT</event>
+		<formula>1000000000*(a/(f-g))/(c/(d*socket_count))</formula>
+		<formula socket="0">1000000000*(a[0]/(f[0]-g[0]))/(c[0]/(d*socket_count))</formula>
+	</metric>
+
+<!--
+	<metric name="metric_B2CMI TXR AD latency (ns)">
+		<event alias="a">UNC_B2CMI_TXR_AD_OCCUPANCY</event>
+		<event alias="b">UNC_B2CMI_TXR_AD.INSERTS</event>
+		<event alias="c">UNC_CHA_CLOCKTICKS</event>
+		<constant alias="socket_count">system.socket_count</constant>
+		<constant alias="d">system.cha_count/system.socket_count</constant>
+		<formula>1000000000*(a/b)/(c/(d*socket_count))</formula>
+		<formula socket="0">1000000000*(a[0]/b[0])/(c[0]/d)</formula>
+	</metric>
+
+	<metric name="metric_B2CMI TXR BL latency (ns)">
+		<event alias="a">UNC_B2CMI_TXR_BL_OCCUPANCY</event>
+		<event alias="b">UNC_B2CMI_TXR_BL.INSERTS</event>
+		<event alias="c">UNC_CHA_CLOCKTICKS</event>
+		<constant alias="socket_count">system.socket_count</constant>
+		<constant alias="d">system.cha_count/system.socket_count</constant>
+		<formula>1000000000*(a/b)/(c/(d*socket_count))</formula>
+		<formula socket="0">1000000000*(a[0]/b[0])/(c[0]/d)</formula>
+	</metric>
+
+	<metric name="metric_B2CMI TXR AD avg entries">
+		<event alias="a">UNC_B2CMI_TXR_AD_OCCUPANCY</event>
+		<event alias="b">UNC_CHA_CLOCKTICKS</event>
+		<constant alias="socket_count">system.socket_count</constant>
+		<constant alias="c">system.cha_count/system.socket_count</constant>
+		<constant alias="mcs_populated_per_socket">4</constant>
+		<formula>(a/mcs_populated_per_socket)/(b/(c*socket_count))</formula>
+		<formula socket="0">(a[0]/mcs_populated_per_socket)/(b[0]/(c))</formula>
+	</metric>
+
+	<metric name="metric_B2CMI TXR BL avg entries">
+		<event alias="a">UNC_B2CMI_TXR_BL_OCCUPANCY</event>
+		<event alias="b">UNC_CHA_CLOCKTICKS</event>
+		<constant alias="socket_count">system.socket_count</constant>
+		<constant alias="c">system.cha_count/system.socket_count</constant>
+		<constant alias="mcs_populated_per_socket">8</constant>
+		<formula>(a/mcs_populated_per_socket)/(b/(c*socket_count))</formula>
+		<formula socket="0">(a[0]/mcs_populated_per_socket)/(b[0]/(c))</formula>
+	</metric>
+
+	<metric name="metric_B2CMI RXR AD latency (ns)">
+		<event alias="a">UNC_B2CMI_RXR_AD_OCCUPANCY</event>
+		<event alias="b">UNC_B2CMI_RXR_AD.INSERTS</event>
+		<event alias="c">UNC_CHA_CLOCKTICKS</event>
+		<constant alias="socket_count">system.socket_count</constant>
+		<constant alias="d">system.cha_count/system.socket_count</constant>
+		<formula>1000000000*(a/b)/(c/(d*socket_count))</formula>
+		<formula socket="0">1000000000*(a[0]/b[0])/(c[0]/d)</formula>
+	</metric>
+
+	<metric name="metric_B2CMI RXR BL latency (ns)">
+		<event alias="a">UNC_B2CMI_RXR_BL_OCCUPANCY</event>
+		<event alias="b">UNC_B2CMI_RXR_BL.INSERTS</event>
+		<event alias="c">UNC_CHA_CLOCKTICKS</event>
+		<constant alias="socket_count">system.socket_count</constant>
+		<constant alias="d">system.cha_count/system.socket_count</constant>
+		<formula>1000000000*(a/b)/(c/(d*socket_count))</formula>
+		<formula socket="0">1000000000*(a[0]/b[0])/(c[0]/d)</formula>
+	</metric>
+	
+	<metric name="metric_B2CMI RXR AD avg entries">
+		<event alias="a">UNC_B2CMI_RXR_AD_OCCUPANCY</event>
+		<event alias="b">UNC_CHA_CLOCKTICKS</event>
+		<constant alias="socket_count">system.socket_count</constant>
+		<constant alias="c">system.cha_count/system.socket_count</constant>
+		<constant alias="mcs_populated_per_socket">8</constant>
+		<formula>(a/mcs_populated_per_socket)/(b/(c*socket_count))</formula>
+		<formula socket="0">(a[0]/mcs_populated_per_socket)/(b[0]/(c))</formula>
+	</metric>
+-->
+	
+<!-- UNC_B2CMI_RXR_BL_OCCUPANCY not counting correctly 
+	<metric name="metric_B2CMI RXR BL avg entries">
+		<event alias="a">UNC_B2CMI_RXR_BL_OCCUPANCY</event>
+		<event alias="b">UNC_CHA_CLOCKTICKS</event>
+		<constant alias="socket_count">system.socket_count</constant>
+		<constant alias="c">system.cha_count/system.socket_count</constant>
+		<constant alias="mcs_populated_per_socket">8</constant>
+		<formula>(a/mcs_populated_per_socket)/(b/(c*socket_count))</formula>
+		<formula socket="0">(a[0]/mcs_populated_per_socket)/(b[0]/(c))</formula>
+	</metric>
+-->
+<!-- IO read bandwidth as observed by the CHA units, resulting in writes to disk/network/end device. Partial cacheline requests are counted as 64 bytes. -->
+    <metric name="metric_IO_bandwidth_disk_or_network_writes (MB/sec)">
+        <event alias="a">UNC_CHA_TOR_INSERTS.IO_PCIRDCUR</event>
+		<formula>a*64/1000000</formula>
+    </metric>
+
+<!-- IO write bandwidth as observed by the CHA units, resulting from reads from disk/network/end device. Partial cacheline requests are counted as 64 bytes. -->
+	<metric name="metric_IO_bandwidth_disk_or_network_reads (MB/sec)">
+        <event alias="a">UNC_CHA_TOR_INSERTS.IO_ITOM</event>
+        <event alias="b">UNC_CHA_TOR_INSERTS.IO_ITOMCACHENEAR</event>
+        <formula>(a+b)*64/1000000</formula>
+    </metric>
+
+<!-- Partial write requests from IO as observed by the CHA units -->
+    <metric name="metric_IO_number of partial PCI writes per sec">
+        <event alias="a">UNC_CHA_TOR_INSERTS.IO_ITOMCACHENEAR</event>
+        <event alias="b">UNC_CHA_TOR_INSERTS.IO_RFO</event>
+		<formula>a+b</formula>
+    </metric>
+
+<!-- IO read bandwidth as observed by the CHA units that miss the L3 cache, resulting in writes to disk/network/end device. Partial cacheline requests are counted as 64 bytes. -->
+    <metric name="metric_IO read cache miss(disk/network writes) bandwidth (MB/sec)">
+        <event alias="a">UNC_CHA_TOR_INSERTS.IO_MISS_PCIRDCUR</event>
+        <formula>a*64/1000000</formula>
+    </metric>
+
+<!-- IO write bandwidth as observed by the CHA units that miss the L3 cache, resulting from reads from disk/network/end device. Partial cacheline requests are counted as 64 bytes. -->
+    <metric name="metric_IO_write cache miss(disk/network reads) bandwidth (MB/sec)">
+        <event alias="a">UNC_CHA_TOR_INSERTS.IO_MISS_ITOM</event>
+        <event alias="b">UNC_CHA_TOR_INSERTS.IO_MISS_ITOMCACHENEAR</event>
+		<event alias="c">UNC_CHA_TOR_INSERTS.IO_MISS_RFO</event>
+        <formula>(a+b+c)*64/1000000</formula>
+    </metric>
+
+<!-- the number of inbound read requests issued by IO devices, per second -->
+    <metric name="metric_IO inbound read requests per sec">
+        <event alias="a">UNC_I_FAF_INSERTS</event>
+		<formula>a</formula>
+    </metric>
+
+<!-- Includes opcodes PCIRDCUR and FSRDCUR -->
+    <metric name="metric_IO % of inbound reads that miss L3">
+        <event alias="a">UNC_CHA_TOR_INSERTS.IO_MISS_PCIRDCUR</event>
+        <event alias="b">UNC_CHA_TOR_INSERTS.IO_PCIRDCUR</event>
+        <formula>100*a/b</formula>
+    </metric>
+
+<!-- Average inbound round trip latency in ns of requests sent to the mesh from HIOP. Does not represent the full round trip latency of PCIe/TLP read requests. -->    
+	<metric name="metric_IO inbound round trip read latency (ns)">
+		<event alias="a">UNC_IIO_COMP_BUF_INSERTS.CMPD.ALL_PARTS</event>
+		<event alias="b">UNC_IIO_COMP_BUF_OCCUPANCY.CMPD.ALL_PARTS</event>
+		<event alias="c">UNC_IIO_CLOCKTICKS</event>
+		<constant alias="socket_count">system.socket_count</constant>
+        <!-- change to match the number of IIO units per socket -->
+		<constant alias="iios_per_socket">7</constant>
+		<formula>(b/a)/(c/iios_per_socket*socket_count)*1000000000</formula>
+		<formula socket="0">(b[0]/a[0])/(c[0]/iios_per_socket)*1000000000</formula>
+    </metric>
+
+    <metric name="metric_IO inbound write requests per sec">
+        <event alias="a">UNC_CHA_TOR_INSERTS.IO_ITOM</event>
+        <event alias="b">UNC_CHA_TOR_INSERTS.IO_ITOMCACHENEAR</event>
+        <event alias="c">UNC_CHA_TOR_INSERTS.IO_RFO</event>
+		<formula>a+b+c</formula>
+    </metric>
+
+    <metric name="metric_IO % of inbound partial writes">
+        <event alias="a">UNC_CHA_TOR_INSERTS.IO_ITOM</event>
+        <event alias="b">UNC_CHA_TOR_INSERTS.IO_ITOMCACHENEAR</event>
+        <event alias="c">UNC_CHA_TOR_INSERTS.IO_RFO</event>
+		<formula>100*((b+c)/(a+b+c))</formula>
+    </metric>
+
+    <metric name="metric_IO % of inbound partial writes that miss L3">
+        <event alias="a">UNC_CHA_TOR_INSERTS.IO_ITOMCACHENEAR</event>
+        <event alias="b">UNC_CHA_TOR_INSERTS.IO_MISS_ITOMCACHENEAR</event>
+        <event alias="c">UNC_CHA_TOR_INSERTS.IO_RFO</event>
+        <event alias="d">UNC_CHA_TOR_INSERTS.IO_MISS_RFO</event>
+		<formula>100*((b+d)/(a+c))</formula>
+    </metric>
+	
+    <metric name="metric_IO % of inbound full writes">
+        <event alias="a">UNC_CHA_TOR_INSERTS.IO_ITOM</event>
+        <event alias="b">UNC_CHA_TOR_INSERTS.IO_ITOMCACHENEAR</event>
+        <event alias="c">UNC_CHA_TOR_INSERTS.IO_RFO</event>
+		<formula>100*(a/(a+b+c))</formula>
+    </metric>
+
+    <metric name="metric_IO % of inbound full writes that miss L3">
+        <event alias="a">UNC_CHA_TOR_INSERTS.IO_ITOM</event>
+        <event alias="b">UNC_CHA_TOR_INSERTS.IO_MISS_ITOM</event>
+		<formula>100*(b/a)</formula>
+    </metric>
+
+<!-- Percentage of IO inbound writes where data is snooped away from the write cache before data has been modified by M2IOSF -->  
+<!--
+    <metric name="metric_IO % of inbound writes with lost ownership">
+        <event alias="a">UNC_I_MISC1.LOST_FWD</event>
+		<event alias="b">UNC_CHA_TOR_INSERTS.IO_ITOM</event>
+        <event alias="c">UNC_CHA_TOR_INSERTS.IO_ITOMCACHENEAR</event>
+        <event alias="d">UNC_CHA_TOR_INSERTS.IO_RFO</event>
+		<formula>100*(a/(b+c+d))</formula>
+    </metric>
+-->
+
+<!-- Percentage of IO inbound writes that didn't need to initiate writeback phase because data was snooped and delivered back to mesh with snoop response. Does not include the lost fwd case. -->
+<!--
+    <metric name="metric_IO % of inbound writes with data snooped">
+        <event alias="a">UNC_I_SNOOP_RESP.ALL_HIT</event>
+		<event alias="b">UNC_CHA_TOR_INSERTS.IO_ITOM</event>
+        <event alias="c">UNC_CHA_TOR_INSERTS.IO_ITOMCACHENEAR</event>
+        <event alias="d">UNC_CHA_TOR_INSERTS.IO_RFO</event>
+		<event alias="e">UNC_I_MISC1.LOST_FWD</event>
+		<formula>100*((a-e)/(b+c+d))</formula>
+    </metric>
+-->
+<!-- Unreliable UNC_I_CACHE_TOTAL_OCCUPANCY.MEM counts  
+	<metric name="metric_IO inbound write latency (ns)">
+		<event alias="a">UNC_I_CACHE_TOTAL_OCCUPANCY.MEM</event>
+		<event alias="b">UNC_I_TRANSACTIONS.WR_PREF</event>
+		<event alias="c">UNC_IIO_CLOCKTICKS</event>
+		<event alias="d">UNC_I_FAF_OCCUPANCY</event>
+		<constant alias="socket_count">system.socket_count</constant>
+-->
+        <!-- change to match the number of IIO units per socket -->
+<!--
+		<constant alias="iios_per_socket">7</constant>
+		<formula>((a-d)/b)/(c/iios_per_socket*socket_count)*1000000000</formula>
+		<formula socket="0">((a[0]-d[0])/b[0])/(c[0]/iios_per_socket)*1000000000</formula>
+	</metric>
+-->
+    <metric name="metric_memory reads vs. all requests">
+		<event alias="a">UNC_M_CAS_COUNT_SCH0.RD</event>
+		<event alias="b">UNC_M_CAS_COUNT_SCH1.RD</event>
+		<event alias="c">UNC_M_CAS_COUNT_SCH0.WR</event>
+		<event alias="d">UNC_M_CAS_COUNT_SCH1.WR</event>
+        <formula>(a+b)/(a+b+c+d)</formula>
+    </metric>
+
+    <metric name="metric_memory Page Empty vs. all requests">
+        <event alias="a">UNC_M_CAS_COUNT_SCH0.ALL</event>
+        <event alias="e">UNC_M_CAS_COUNT_SCH1.ALL</event>
+        <event alias="b">UNC_M_ACT_COUNT.ALL</event>
+        <event alias="c">UNC_M_PRE_COUNT.ALL</event>
+        <event alias="d">UNC_M_PRE_COUNT.PGT</event>
+        <formula>(b*d)/((a+e)*c)</formula>
+    </metric>
+
+    <metric name="metric_memory Page Misses vs. all requests">
+        <event alias="a">UNC_M_CAS_COUNT_SCH0.ALL</event>
+        <event alias="e">UNC_M_CAS_COUNT_SCH1.ALL</event>
+        <event alias="b">UNC_M_ACT_COUNT.ALL</event>
+        <event alias="c">UNC_M_PRE_COUNT.ALL</event>
+        <event alias="d">UNC_M_PRE_COUNT.PGT</event>
+        <formula>(b*(c-d))/((a+e)*c)</formula>
+	</metric>
+
+	<metric name="metric_memory Page Hits vs. all requests">
+		<event alias="a">UNC_M_CAS_COUNT_SCH0.ALL</event>
+		<event alias="b">UNC_M_CAS_COUNT_SCH1.ALL</event>
+		<event alias="c">UNC_M_ACT_COUNT.ALL</event>
+		<formula>((a+b)-(c))/(a+b)</formula>
+	</metric>
+
+	<metric name="metric_ItoM operations (fast strings) that reference LLC per instr">
+		<throughput-metric-name>metric_ItoM operations (fast strings) that reference LLC per txn</throughput-metric-name>
+		<event alias="a">UNC_CHA_TOR_INSERTS.IA_ITOM</event>
+		<event alias="b">UNC_CHA_TOR_INSERTS.IA_SPECITOM</event>
+		<event alias="c">INST_RETIRED.ANY</event>
+		<formula>(a+b)/c</formula>
+	</metric>
+
+	<metric name="metric_% Uops delivered from decoded Icache (DSB)">
+		<event alias="a">IDQ.DSB_UOPS</event>
+		<event alias="b">IDQ.MITE_UOPS</event>
+		<event alias="c">IDQ.MS_UOPS</event>
+		<event alias="d">LSD.UOPS</event>
+		<formula>100*(a/(a+b+c+d))</formula>
+	</metric>
+
+	<metric name="metric_% Uops delivered from legacy decode pipeline (MITE)">
+		<event alias="a">IDQ.DSB_UOPS</event>
+		<event alias="b">IDQ.MITE_UOPS</event>
+		<event alias="c">IDQ.MS_UOPS</event>
+		<event alias="d">LSD.UOPS</event>
+		<formula>100*(b/(a+b+c+d))</formula>
+	</metric>
+
+	<metric name="metric_% Uops delivered from microcode sequencer (MS)">
+		<event alias="a">IDQ.DSB_UOPS</event>
+		<event alias="b">IDQ.MITE_UOPS</event>
+		<event alias="c">IDQ.MS_UOPS</event>
+		<event alias="d">LSD.UOPS</event>
+		<formula>100*(c/(a+b+c+d))</formula>
+	</metric>
+
+	<metric name="metric_% Uops delivered from loop stream detector (LSD)">
+		<event alias="a">IDQ.DSB_UOPS</event>
+		<event alias="b">IDQ.MITE_UOPS</event>
+		<event alias="c">IDQ.MS_UOPS</event>
+		<event alias="d">LSD.UOPS</event>
+		<formula>100*(d/(a+b+c+d))</formula>
+	</metric>
+	
+	<metric name="metric_FP scalar single-precision FP instructions retired per instr">
+		<throughput-metric-name>metric_FP scalar single-precision FP instructions retired per txn</throughput-metric-name>
+		<event alias="a">FP_ARITH_INST_RETIRED.SCALAR_SINGLE</event>
+		<event alias="b">INST_RETIRED.ANY</event>
+		<formula>a/b</formula>
+	</metric>
+
+	<metric name="metric_FP scalar double-precision FP instructions retired per instr">
+		<throughput-metric-name>metric_FP scalar double-precision FP instructions retired per txn</throughput-metric-name>
+		<event alias="a">FP_ARITH_INST_RETIRED.SCALAR_DOUBLE</event>
+		<event alias="b">INST_RETIRED.ANY</event>
+		<formula>a/b</formula>
+	</metric>
+
+	<metric name="metric_FP 128-bit packed single-precision FP instructions retired per instr">
+		<throughput-metric-name>metric_FP 128-bit packed single-precision FP instructions retired per txn</throughput-metric-name>
+		<event alias="a">FP_ARITH_INST_RETIRED.128B_PACKED_SINGLE</event>
+		<event alias="b">INST_RETIRED.ANY</event>
+		<formula>a/b</formula>
+	</metric>
+		
+	<metric name="metric_FP 128-bit packed double-precision FP instructions retired per instr">
+		<throughput-metric-name>metric_FP 128-bit packed double-precision FP instructions retired per txn</throughput-metric-name>
+		<event alias="a">FP_ARITH_INST_RETIRED.128B_PACKED_DOUBLE</event>
+		<event alias="b">INST_RETIRED.ANY</event>
+		<formula>a/b</formula>
+	</metric>
+		
+	<metric name="metric_FP 256-bit packed single-precision FP instructions retired per instr">
+		<throughput-metric-name>metric_FP 256-bit packed single-precision FP instructions retired per txn</throughput-metric-name>
+		<event alias="a">FP_ARITH_INST_RETIRED.256B_PACKED_SINGLE</event>
+		<event alias="b">INST_RETIRED.ANY</event>
+		<formula>a/b</formula>
+	</metric>
+		
+	<metric name="metric_FP 256-bit packed double-precision FP instructions retired per instr">
+		<throughput-metric-name>metric_FP 256-bit packed double-precision FP instructions retired per txn</throughput-metric-name>
+		<event alias="a">FP_ARITH_INST_RETIRED.256B_PACKED_DOUBLE</event>
+		<event alias="b">INST_RETIRED.ANY</event>
+		<formula>a/b</formula>
+	</metric>
+
+	<metric name="metric_FP 512-bit packed single-precision FP instructions retired per instr">
+		<throughput-metric-name>metric_FP 512-bit packed single-precision FP instructions retired per txn</throughput-metric-name>
+		<event alias="a">FP_ARITH_INST_RETIRED.512B_PACKED_SINGLE</event>
+		<event alias="b">INST_RETIRED.ANY</event>
+		<formula>a/b</formula>
+	</metric>
+		
+	<metric name="metric_FP 512-bit packed double-precision FP instructions retired per instr">
+		<throughput-metric-name>metric_FP 512-bit packed double-precision FP instructions retired per txn</throughput-metric-name>
+		<event alias="a">FP_ARITH_INST_RETIRED.512B_PACKED_DOUBLE</event>
+		<event alias="b">INST_RETIRED.ANY</event>
+		<formula>a/b</formula>
+	</metric>
+
+<!-- See MSR 0x606 [12:8] for ENERGY_USAGE multiplier. Calculated by (0.5^ENERGY_USAGE)*1000000 -->
+	<metric name="metric_DRAM power (watts)">
+		<event alias="a">MSR_EVENT:msr=0x619:type=FREERUN:scope=PACKAGE</event>
+		<formula>a*61/1000000</formula>
+	</metric>
+
+	<metric name="metric_core clflush and clflushopt per instr">
+		<throughput-metric-name>metric_core clflush and clflushopt per txn</throughput-metric-name>
+		<event alias="a">UNC_CHA_TOR_INSERTS.IA_CLFLUSH</event>
+		<event alias="b">UNC_CHA_TOR_INSERTS.IA_CLFLUSHOPT</event>
+		<event alias="c">INST_RETIRED.ANY</event>
+		<formula>(a+b)/c</formula>
+	</metric>
+
+
+	<metric name="metric_core % cycles in license throttle">
+		<event alias="b">CORE_POWER.LICENSE_1</event>
+		<event alias="c">CORE_POWER.LICENSE_2</event>
+		<event alias="d">CORE_POWER.LICENSE_3</event>
+		<event alias="e">CORE_POWER.LICENSE_4</event>
+		<event alias="f">CORE_POWER.LICENSE_5</event>
+		<event alias="g">CORE_POWER.LICENSE_6</event>
+		<event alias="i">SQ_MISC.ICCP_THROTTLE</event>
+		<formula>100*i/(b+c+d+e+f+g)</formula>
+	</metric>
+<!-- core % cycles the core is in ICCP license level 1 (128-bit). -->
+	<metric name="metric_core % cycles in license level 1">
+		<event alias="b">CORE_POWER.LICENSE_1</event>
+		<event alias="c">CORE_POWER.LICENSE_2</event>
+		<event alias="d">CORE_POWER.LICENSE_3</event>
+		<event alias="e">CORE_POWER.LICENSE_4</event>
+		<event alias="f">CORE_POWER.LICENSE_5</event>
+		<event alias="g">CORE_POWER.LICENSE_6</event>
+	<formula>100*b/(b+c+d+e+f+g)</formula>
+	</metric>
+<!-- core % cycles the core is in ICCP license level 2 (256-bit). --> 
+	<metric name="metric_core % cycles in license level 2">
+		<event alias="b">CORE_POWER.LICENSE_1</event>
+		<event alias="c">CORE_POWER.LICENSE_2</event>
+		<event alias="d">CORE_POWER.LICENSE_3</event>
+		<event alias="e">CORE_POWER.LICENSE_4</event>
+		<event alias="f">CORE_POWER.LICENSE_5</event>
+		<event alias="g">CORE_POWER.LICENSE_6</event>
+	<formula>100*c/(b+c+d+e+f+g)</formula>
+	</metric>
+<!-- core % cycles the core is in ICCP license level 3 (256-bit) -->
+	<metric name="metric_core % cycles in license level 3">
+		<event alias="b">CORE_POWER.LICENSE_1</event>
+		<event alias="c">CORE_POWER.LICENSE_2</event>
+		<event alias="d">CORE_POWER.LICENSE_3</event>
+		<event alias="e">CORE_POWER.LICENSE_4</event>
+		<event alias="f">CORE_POWER.LICENSE_5</event>
+		<event alias="g">CORE_POWER.LICENSE_6</event>
+	<formula>100*d/(b+c+d+e+f+g)</formula>
+	</metric>
+<!-- core % cycles the core is in ICCP license level 4 (512-bit) -->
+	<metric name="metric_core % cycles in license level 4">
+		<event alias="b">CORE_POWER.LICENSE_1</event>
+		<event alias="c">CORE_POWER.LICENSE_2</event>
+		<event alias="d">CORE_POWER.LICENSE_3</event>
+		<event alias="e">CORE_POWER.LICENSE_4</event>
+		<event alias="f">CORE_POWER.LICENSE_5</event>
+		<event alias="g">CORE_POWER.LICENSE_6</event>
+		<formula>100*e/(b+c+d+e+f+g)</formula>
+	</metric>
+<!-- core % cycles the core is in ICCP license level 5 (512-bit) -->
+	<metric name="metric_core % cycles in license level 5">
+		<event alias="b">CORE_POWER.LICENSE_1</event>
+		<event alias="c">CORE_POWER.LICENSE_2</event>
+		<event alias="d">CORE_POWER.LICENSE_3</event>
+		<event alias="e">CORE_POWER.LICENSE_4</event>
+		<event alias="f">CORE_POWER.LICENSE_5</event>
+		<event alias="g">CORE_POWER.LICENSE_6</event>
+		<formula>100*f/(b+c+d+e+f+g)</formula>
+	</metric>
+<!-- core % cycles in ICCP license level 6 (TMUL) -->
+	<metric name="metric_core % cycles in license level 6">
+		<event alias="b">CORE_POWER.LICENSE_1</event>
+		<event alias="c">CORE_POWER.LICENSE_2</event>
+		<event alias="d">CORE_POWER.LICENSE_3</event>
+		<event alias="e">CORE_POWER.LICENSE_4</event>
+		<event alias="f">CORE_POWER.LICENSE_5</event>
+		<event alias="g">CORE_POWER.LICENSE_6</event>
+		<formula>100*g/(b+c+d+e+f+g)</formula>
+	</metric>
+
+<!-- Includes demand + L1/L2pref for all data read, code read and rfo that hit local cluster and subnuma cluster memory (Dram or *PMM) + Estimates the  HWPF_L3 that went to Local cluster and subnuma Memory (DRAM or PMM). Behavior with CXL memory is untested. -->
+	<metric name="metric_core initiated local socket memory read bandwidth (MB/sec)">
+		<event alias="a">OCR.READS_TO_CORE.L3_MISS_LOCAL_SOCKET</event>
+		<event alias="b">OCR.HWPF_L3.L3_MISS_LOCAL</event>
+		<event alias="c">OCR.READS_TO_CORE.REMOTE_CACHE.SNOOP_FWD</event>
+		<formula>(a+(b*a/(a+c)))*64/1000000</formula>
+	</metric>
+	
+	
+<!-- Includes demand + L2pref + L3 pref for all data read, code read and rfo that hit remote dram + L3 Pref that might have gone to Remote dram, Remote NON_DRAM, or Remote cache. Behavior with CXL memory is untested. -->
+<!--
+	<metric name="metric_core initiated remote socket memory read bandwidth (MB/sec)">
+		<event alias="a">OCR.READS_TO_CORE.REMOTE_MEMORY</event>
+		<event alias="b">OCR.HWPF_L3.REMOTE</event>
+		<event alias="c">OCR.READS_TO_CORE.REMOTE_CACHE.SNOOP_FWD</event>
+		<formula>(a+(b*a/(a+c)))*64/1000000</formula>
+	</metric>
+-->
+<!-- core initiated write bandwidth that does not include writebacks due to read for ownerships (RFO) -->
+	<metric name="metric_core initiated write bandwidth (MB/sec)">
+		<event alias="a">OCR.MODIFIED_WRITE.ANY_RESPONSE</event>
+		<event alias="b">OCR.RFO_TO_CORE.L3_HIT_M</event>
+		<formula>(a-b)*64/1000000</formula>
+	</metric>
+
+<!--
+	<metric name="metric_CXL link utilization">
+		<event alias="a">UNC_CXLCM_TxC_FLITS.VALID</event>
+		<event alias="b">UNC_CXLCM_CLOCKTICKS.LF</event>
+		<formula>100*(a/b)</formula>
+	</metric>
+-->
+<!-- CXL.CACHE and CXL.MEM down port bandwidth, from CXL device to host. Does not include CXL.IO -->
+<!--
+	<metric name="metric_CXL device to host bandwidth (MB/sec)">
+		<event alias="a">UNC_CXLCM_RxC_PACK_BUF_INSERTS.CACHE_DATA</event>
+		<event alias="b">UNC_CXLCM_RxC_PACK_BUF_INSERTS.MEM_DATA</event>
+		<formula>((a*64)+(b*32))/1000000</formula>
+	</metric>
+-->
+<!-- CXL.CACHE and CXL.MEM up port bandwidth, from host to CXL device. Does not include CXL.IO -->
+<!--
+	<metric name="metric_CXL host to device bandwidth (MB/sec)">
+		<event alias="a">UNC_CXLCM_TxC_PACK_BUF_INSERTS.CACHE_DATA</event>
+		<event alias="b">UNC_CXLCM_TxC_PACK_BUF_INSERTS.MEM_DATA</event>
+		<formula>(a+b)*32/1000000</formula>
+	</metric>
+-->
+<!-- Average latency in ns of core initiated demand data read requests to CXL accelerator memory that miss LLC as observed by the CHA. --> 
+	<metric name="metric_Average LLC miss demand data read latency to CXL accelerator memory (in ns)">
+		<event alias="a">UNC_CHA_TOR_OCCUPANCY.IA_MISS_DRD_CXL_ACC</event>
+		<event alias="b">UNC_CHA_TOR_INSERTS.IA_MISS_DRD_CXL_ACC</event>
+		<event alias="c">UNC_CHA_CLOCKTICKS</event>
+		<constant alias="socket_count">system.socket_count</constant>
+		<constant alias="d">system.cha_count/system.socket_count</constant>
+		<formula>1000000000*(a/b)/(c/(d*socket_count))</formula>
+		<formula socket="0">1000000000*(a[0]/b[0])/(c[0]/d)</formula>
+	</metric>
+
+<!-- Average latency in ns of core initiated demand read for ownership requests to CXL accelerator memory that miss LLC as observed by the CHA. --> 
+	<metric name="metric_Average LLC miss RFO latency to CXL accelerator memory (in ns)">
+		<event alias="a">UNC_CHA_TOR_OCCUPANCY.IA_MISS_RFO_CXL_ACC</event>
+		<event alias="b">UNC_CHA_TOR_INSERTS.IA_MISS_RFO_CXL_ACC</event>
+		<event alias="c">UNC_CHA_CLOCKTICKS</event>
+		<constant alias="socket_count">system.socket_count</constant>
+		<constant alias="d">system.cha_count/system.socket_count</constant>
+		<formula>1000000000*(a/b)/(c/(d*socket_count))</formula>
+		<formula socket="0">1000000000*(a[0]/b[0])/(c[0]/d)</formula>
+	</metric>
+
+<!-- Estimate of the % of cycles lost in performance since each assist can cost ~170 cycles. --> 
+	<metric name="metric_sse_avx_mix penalty cycles(%)">
+		<event alias="a">ASSISTS.SSE_AVX_MIX</event>
+		<event alias="b">CPU_CLK_UNHALTED.THREAD</event>
+		<formula>100 * ( (a*170)/ ( b ) )</formula>
+	</metric>
+
+	<metric name="metric_CPIPE utilization %">
+		<event alias="a">UNC_CHA_DEBUG_PIPE.VALID</event>
+		<event alias="b">UNC_CHA_CLOCKTICKS</event>
+		<formula>2*a/b</formula>
+	</metric>
+
+<!-- TMA Based on SPR TMA 4.6 FULL --> 
+  <metric name="metric_TMA_Metrics_Version">
+    <formula>4.6</formula>
+  </metric>
+  <metric name="metric_TMA_Frontend_Bound(%)">
+    <event alias="a">PERF_METRICS.FRONTEND_BOUND</event>
+    <event alias="b">PERF_METRICS.BAD_SPECULATION</event>
+    <event alias="c">PERF_METRICS.RETIRING</event>
+    <event alias="d">PERF_METRICS.BACKEND_BOUND</event>
+    <event alias="e">INT_MISC.UOP_DROPPING</event>
+    <event alias="f">TOPDOWN.SLOTS:perf_metrics</event>
+    <formula>100 * ( a / ( a + b + c + d ) - e / ( f ) )</formula>
+    <description>This category represents fraction of slots where the processor's Frontend undersupplies its Backend. Frontend denotes the first part of the processor core responsible to fetch operations that are executed later on by the Backend part. Within the Frontend; a branch predictor predicts the next address to fetch; cache-lines are fetched from the memory subsystem; parsed into instructions; and lastly decoded into micro-operations (uops). Ideally the Frontend can issue Pipeline_Width uops every cycle to the Backend. Frontend Bound denotes unutilized issue-slots when there is no Backend stall; i.e. bubbles where Frontend delivered no uops while Backend could have accepted them. For example; stalls due to instruction-cache misses would be categorized under Frontend Bound.</description>
+  </metric>
+  <metric name="metric_TMA_..Fetch_Latency(%)">
+    <event alias="a">PERF_METRICS.FETCH_LATENCY</event>
+    <event alias="b">PERF_METRICS.FRONTEND_BOUND</event>
+    <event alias="c">PERF_METRICS.BAD_SPECULATION</event>
+    <event alias="d">PERF_METRICS.RETIRING</event>
+    <event alias="e">PERF_METRICS.BACKEND_BOUND</event>
+    <event alias="f">INT_MISC.UOP_DROPPING</event>
+    <event alias="g">TOPDOWN.SLOTS:perf_metrics</event>
+    <formula>100 * ( ( a / ( b + c + d + e ) - f / ( g ) ) )</formula>
+    <description>This metric represents fraction of slots the CPU was stalled due to Frontend latency issues.  For example; instruction-cache misses; iTLB misses or fetch stalls after a branch misprediction are categorized under Frontend Latency. In such cases; the Frontend eventually delivers no uops for some period.</description>
+  </metric>
+  <metric name="metric_TMA_....ICache_Misses(%)">
+    <event alias="a">ICACHE_DATA.STALLS</event>
+    <event alias="b">CPU_CLK_UNHALTED.THREAD</event>
+    <formula>100 * ( a / ( b ) )</formula>
+    <description>This metric represents fraction of cycles the CPU was stalled due to instruction cache misses.</description>
+  </metric>
+  <metric name="metric_TMA_....ITLB_Misses(%)">
+    <event alias="a">ICACHE_TAG.STALLS</event>
+    <event alias="b">CPU_CLK_UNHALTED.THREAD</event>
+    <formula>100 * ( a / ( b ) )</formula>
+    <description>This metric represents fraction of cycles the CPU was stalled due to Instruction TLB (ITLB) misses.</description>
+  </metric>
+  <metric name="metric_TMA_....Branch_Resteers(%)">
+    <event alias="a">INT_MISC.CLEAR_RESTEER_CYCLES</event>
+    <event alias="b">CPU_CLK_UNHALTED.THREAD</event>
+    <event alias="c">INT_MISC.UNKNOWN_BRANCH_CYCLES</event>
+    <formula>100 * ( a / ( b ) + ( c / ( b ) ) )</formula>
+    <description>This metric represents fraction of cycles the CPU was stalled due to Branch Resteers. Branch Resteers estimates the Frontend delay in fetching operations from corrected path; following all sorts of miss-predicted branches. For example; branchy code with lots of miss-predictions might get categorized under Branch Resteers. Note the value of this node may overlap with its siblings.</description>
+  </metric>
+  <metric name="metric_TMA_......Mispredicts_Resteers(%)">
+    <event alias="a">PERF_METRICS.BRANCH_MISPREDICTS</event>
+    <event alias="b">PERF_METRICS.FRONTEND_BOUND</event>
+    <event alias="c">PERF_METRICS.BAD_SPECULATION</event>
+    <event alias="d">PERF_METRICS.RETIRING</event>
+    <event alias="e">PERF_METRICS.BACKEND_BOUND</event>
+    <event alias="f">INT_MISC.UOP_DROPPING</event>
+    <event alias="g">TOPDOWN.SLOTS:perf_metrics</event>
+    <event alias="h">INT_MISC.CLEAR_RESTEER_CYCLES</event>
+    <event alias="i">CPU_CLK_UNHALTED.THREAD</event>
+    <formula>100 * ( ( ( a / ( b + c + d + e ) ) / ( [ ( 1 - ( ( b / ( b + c + d + e ) - f / ( g ) ) + ( e / ( b + c + d + e ) ) + ( d / ( b + c + d + e ) ) ) ) , ( 0 ) ].max ) ) * h / ( i ) )</formula>
+    <description>This metric represents fraction of cycles the CPU was stalled due to Branch Resteers as a result of Branch Misprediction at execution stage. </description>
+  </metric>
+  <metric name="metric_TMA_......Clears_Resteers(%)">
+    <event alias="a">PERF_METRICS.BRANCH_MISPREDICTS</event>
+    <event alias="b">PERF_METRICS.FRONTEND_BOUND</event>
+    <event alias="c">PERF_METRICS.BAD_SPECULATION</event>
+    <event alias="d">PERF_METRICS.RETIRING</event>
+    <event alias="e">PERF_METRICS.BACKEND_BOUND</event>
+    <event alias="f">INT_MISC.UOP_DROPPING</event>
+    <event alias="g">TOPDOWN.SLOTS:perf_metrics</event>
+    <event alias="h">INT_MISC.CLEAR_RESTEER_CYCLES</event>
+    <event alias="i">CPU_CLK_UNHALTED.THREAD</event>
+    <formula>100 * ( ( 1 - ( ( a / ( b + c + d + e ) ) / ( [ ( 1 - ( ( b / ( b + c + d + e ) - f / ( g ) ) + ( e / ( b + c + d + e ) ) + ( d / ( b + c + d + e ) ) ) ) , ( 0 ) ].max ) ) ) * h / ( i ) )</formula>
+    <description>This metric represents fraction of cycles the CPU was stalled due to Branch Resteers as a result of Machine Clears. </description>
+  </metric>
+  <metric name="metric_TMA_......Unknown_Branches(%)">
+    <event alias="a">INT_MISC.UNKNOWN_BRANCH_CYCLES</event>
+    <event alias="b">CPU_CLK_UNHALTED.THREAD</event>
+    <formula>100 * ( a / ( b ) )</formula>
+    <description>This metric represents fraction of cycles the CPU was stalled due to new branch address clears. These are fetched branches the Branch Prediction Unit was unable to recognize (e.g. first time the branch is fetched or hitting BTB capacity limit) hence called Unknown Branches</description>
+  </metric>
+  <metric name="metric_TMA_....MS_Switches(%)">
+    <event alias="a">UOPS_RETIRED.MS:c1:e1</event>
+    <event alias="b">UOPS_RETIRED.SLOTS</event>
+    <event alias="c">UOPS_ISSUED.ANY</event>
+    <event alias="d">CPU_CLK_UNHALTED.THREAD</event>
+    <formula>100 * ( [ ( ( ( 3 ) * a / ( b / c ) / ( d ) ) ) , ( ( 1 ) ) ].min )</formula>
+    <description>This metric estimates the fraction of cycles when the CPU was stalled due to switches of uop delivery to the Microcode Sequencer (MS). Commonly used instructions are optimized for delivery by the DSB (decoded i-cache) or MITE (legacy instruction decode) pipelines. Certain operations cannot be handled natively by the execution pipeline; and must be performed by microcode (small programs injected into the execution stream). Switching to the MS too often can negatively impact performance. The MS is designated to deliver long uop flows required by CISC instructions like CPUID; or uncommon conditions like Floating Point Assists when dealing with Denormals.</description>
+  </metric>
+  <metric name="metric_TMA_....LCP(%)">
+    <event alias="a">DECODE.LCP</event>
+    <event alias="b">CPU_CLK_UNHALTED.THREAD</event>
+    <formula>100 * ( a / ( b ) )</formula>
+    <description>This metric represents fraction of cycles CPU was stalled due to Length Changing Prefixes (LCPs). Using proper compiler flags or Intel Compiler by default will certainly avoid this. #Link: Optimization Guide about LCP BKMs.</description>
+  </metric>
+  <metric name="metric_TMA_....DSB_Switches(%)">
+    <event alias="a">DSB2MITE_SWITCHES.PENALTY_CYCLES</event>
+    <event alias="b">CPU_CLK_UNHALTED.THREAD</event>
+    <formula>100 * ( a / ( b ) )</formula>
+    <description>This metric represents fraction of cycles the CPU was stalled due to switches from DSB to MITE pipelines. The DSB (decoded i-cache) is a Uop Cache where the front-end directly delivers Uops (micro operations) avoiding heavy x86 decoding. The DSB pipeline has shorter latency and delivered higher bandwidth than the MITE (legacy instruction decode pipeline). Switching between the two pipelines can cause penalties hence this metric measures the exposed penalty.</description>
+  </metric>
+  <metric name="metric_TMA_..Fetch_Bandwidth(%)">
+    <event alias="a">PERF_METRICS.FRONTEND_BOUND</event>
+    <event alias="b">PERF_METRICS.BAD_SPECULATION</event>
+    <event alias="c">PERF_METRICS.RETIRING</event>
+    <event alias="d">PERF_METRICS.BACKEND_BOUND</event>
+    <event alias="e">INT_MISC.UOP_DROPPING</event>
+    <event alias="f">TOPDOWN.SLOTS:perf_metrics</event>
+    <event alias="g">PERF_METRICS.FETCH_LATENCY</event>
+    <formula>100 * ( [ ( 0 ) , ( ( a / ( a + b + c + d ) - e / ( f ) ) - ( ( g / ( a + b + c + d ) - e / ( f ) ) ) ) ].max )</formula>
+    <description>This metric represents fraction of slots the CPU was stalled due to Frontend bandwidth issues.  For example; inefficiencies at the instruction decoders; or restrictions for caching in the DSB (decoded uops cache) are categorized under Fetch Bandwidth. In such cases; the Frontend typically delivers suboptimal amount of uops to the Backend.</description>
+  </metric>
+  <metric name="metric_TMA_....MITE(%)">
+    <event alias="a">IDQ.MITE_CYCLES_ANY</event>
+    <event alias="b">IDQ.MITE_CYCLES_OK</event>
+    <event alias="c">CPU_CLK_UNHALTED.DISTRIBUTED</event>
+    <formula>100 * ( ( a - b ) / ( c ) / 2 )</formula>
+    <description>This metric represents Core fraction of cycles in which CPU was likely limited due to the MITE pipeline (the legacy decode pipeline). This pipeline is used for code that was not pre-cached in the DSB or LSD. For example; inefficiencies due to asymmetric decoders; use of long immediate or LCP can manifest as MITE fetch bandwidth bottleneck.</description>
+  </metric>
+  <metric name="metric_TMA_......Decoder0_Alone(%)">
+    <event alias="a">INST_DECODED.DECODERS:c1</event>
+    <event alias="b">INST_DECODED.DECODERS:c2</event>
+    <event alias="c">CPU_CLK_UNHALTED.DISTRIBUTED</event>
+    <formula>100 * ( ( a - b ) / ( c ) / 2 )</formula>
+    <description>This metric represents fraction of cycles where decoder-0 was the only active decoder</description>
+  </metric>
+  <metric name="metric_TMA_....DSB(%)">
+    <event alias="a">IDQ.DSB_CYCLES_ANY</event>
+    <event alias="b">IDQ.DSB_CYCLES_OK</event>
+    <event alias="c">CPU_CLK_UNHALTED.DISTRIBUTED</event>
+    <formula>100 * ( ( a - b ) / ( c ) / 2 )</formula>
+    <description>This metric represents Core fraction of cycles in which CPU was likely limited due to DSB (decoded uop cache) fetch pipeline.  For example; inefficient utilization of the DSB cache structure or bank conflict when reading from it; are categorized here.</description>
+  </metric>
+  <metric name="metric_TMA_Bad_Speculation(%)">
+    <event alias="a">PERF_METRICS.FRONTEND_BOUND</event>
+    <event alias="b">PERF_METRICS.BAD_SPECULATION</event>
+    <event alias="c">PERF_METRICS.RETIRING</event>
+    <event alias="d">PERF_METRICS.BACKEND_BOUND</event>
+    <event alias="e">INT_MISC.UOP_DROPPING</event>
+    <event alias="f">TOPDOWN.SLOTS:perf_metrics</event>
+    <formula>100 * ( [ ( 1 - ( ( a / ( a + b + c + d ) - e / ( f ) ) + ( d / ( a + b + c + d ) ) + ( c / ( a + b + c + d ) ) ) ) , ( 0 ) ].max )</formula>
+    <description>This category represents fraction of slots wasted due to incorrect speculations. This include slots used to issue uops that do not eventually get retired and slots for which the issue-pipeline was blocked due to recovery from earlier incorrect speculation. For example; wasted work due to miss-predicted branches are categorized under Bad Speculation category. Incorrect data speculation followed by Memory Ordering Nukes is another example.</description>
+  </metric>
+  <metric name="metric_TMA_..Branch_Mispredicts(%)">
+    <event alias="a">PERF_METRICS.BRANCH_MISPREDICTS</event>
+    <event alias="b">PERF_METRICS.FRONTEND_BOUND</event>
+    <event alias="c">PERF_METRICS.BAD_SPECULATION</event>
+    <event alias="d">PERF_METRICS.RETIRING</event>
+    <event alias="e">PERF_METRICS.BACKEND_BOUND</event>
+    <formula>100 * ( a / ( b + c + d + e ) )</formula>
+    <description>This metric represents fraction of slots the CPU has wasted due to Branch Misprediction.  These slots are either wasted by uops fetched from an incorrectly speculated program path; or stalls when the out-of-order part of the machine needs to recover its state from a speculative path.</description>
+  </metric>
+  <metric name="metric_TMA_....Other_Mispredicts(%)">
+    <event alias="a">PERF_METRICS.BRANCH_MISPREDICTS</event>
+    <event alias="b">PERF_METRICS.FRONTEND_BOUND</event>
+    <event alias="c">PERF_METRICS.BAD_SPECULATION</event>
+    <event alias="d">PERF_METRICS.RETIRING</event>
+    <event alias="e">PERF_METRICS.BACKEND_BOUND</event>
+    <event alias="f">BR_MISP_RETIRED.ALL_BRANCHES</event>
+    <event alias="g">INT_MISC.CLEARS_COUNT</event>
+    <event alias="h">MACHINE_CLEARS.COUNT</event>
+    <formula>100 * ( [ ( ( a / ( b + c + d + e ) ) * ( 1 - f / ( g - h ) ) ) , ( 0.0001 ) ].max )</formula>
+    <description>This metric estimates fraction of slots the CPU was stalled due to other cases of misprediction (non-retired x86 branches or other types).</description>
+  </metric>
+  <metric name="metric_TMA_..Machine_Clears(%)">
+    <event alias="a">PERF_METRICS.FRONTEND_BOUND</event>
+    <event alias="b">PERF_METRICS.BAD_SPECULATION</event>
+    <event alias="c">PERF_METRICS.RETIRING</event>
+    <event alias="d">PERF_METRICS.BACKEND_BOUND</event>
+    <event alias="e">INT_MISC.UOP_DROPPING</event>
+    <event alias="f">TOPDOWN.SLOTS:perf_metrics</event>
+    <event alias="g">PERF_METRICS.BRANCH_MISPREDICTS</event>
+    <formula>100 * ( [ ( 0 ) , ( ( [ ( 1 - ( ( a / ( a + b + c + d ) - e / ( f ) ) + ( d / ( a + b + c + d ) ) + ( c / ( a + b + c + d ) ) ) ) , ( 0 ) ].max ) - ( g / ( a + b + c + d ) ) ) ].max )</formula>
+    <description>This metric represents fraction of slots the CPU has wasted due to Machine Clears.  These slots are either wasted by uops fetched prior to the clear; or stalls the out-of-order portion of the machine needs to recover its state after the clear. For example; this can happen due to memory ordering Nukes (e.g. Memory Disambiguation) or Self-Modifying-Code (SMC) nukes.</description>
+  </metric>
+  <metric name="metric_TMA_....Other_Nukes(%)">
+    <event alias="a">PERF_METRICS.FRONTEND_BOUND</event>
+    <event alias="b">PERF_METRICS.BAD_SPECULATION</event>
+    <event alias="c">PERF_METRICS.RETIRING</event>
+    <event alias="d">PERF_METRICS.BACKEND_BOUND</event>
+    <event alias="e">INT_MISC.UOP_DROPPING</event>
+    <event alias="f">TOPDOWN.SLOTS:perf_metrics</event>
+    <event alias="g">PERF_METRICS.BRANCH_MISPREDICTS</event>
+    <event alias="h">MACHINE_CLEARS.MEMORY_ORDERING</event>
+    <event alias="i">MACHINE_CLEARS.COUNT</event>
+    <formula>100 * ( ( [ ( 0 ) , ( ( [ ( 1 - ( ( a / ( a + b + c + d ) - e / ( f ) ) + ( d / ( a + b + c + d ) ) + ( c / ( a + b + c + d ) ) ) ) , ( 0 ) ].max ) - ( g / ( a + b + c + d ) ) ) ].max ) * ( 1 - h / i ) )</formula>
+    <description>This metric represents fraction of slots the CPU has wasted due to Nukes (Machine Clears) not related to memory ordering.</description>
+  </metric>
+  <metric name="metric_TMA_Backend_Bound(%)">
+    <event alias="a">PERF_METRICS.BACKEND_BOUND</event>
+    <event alias="b">PERF_METRICS.FRONTEND_BOUND</event>
+    <event alias="c">PERF_METRICS.BAD_SPECULATION</event>
+    <event alias="d">PERF_METRICS.RETIRING</event>
+    <formula>100 * ( a / ( b + c + d + a ) )</formula>
+    <description>This category represents fraction of slots where no uops are being delivered due to a lack of required resources for accepting new uops in the Backend. Backend is the portion of the processor core where the out-of-order scheduler dispatches ready uops into their respective execution units; and once completed these uops get retired according to program order. For example; stalls due to data-cache misses or stalls due to the divider unit being overloaded are both categorized under Backend Bound. Backend Bound is further divided into two main categories: Memory Bound and Core Bound.</description>
+  </metric>
+  <metric name="metric_TMA_..Memory_Bound(%)">
+    <event alias="a">PERF_METRICS.MEMORY_BOUND</event>
+    <event alias="b">PERF_METRICS.FRONTEND_BOUND</event>
+    <event alias="c">PERF_METRICS.BAD_SPECULATION</event>
+    <event alias="d">PERF_METRICS.RETIRING</event>
+    <event alias="e">PERF_METRICS.BACKEND_BOUND</event>
+    <formula>100 * ( a / ( b + c + d + e ) )</formula>
+    <description>This metric represents fraction of slots the Memory subsystem within the Backend was a bottleneck.  Memory Bound estimates fraction of slots where pipeline is likely stalled due to demand load or store instructions. This accounts mainly for (1) non-completed in-flight memory demand loads which coincides with execution units starvation; in addition to (2) cases where stores could impose backpressure on the pipeline when many of them get buffered at the same time (less common out of the two).</description>
+  </metric>
+  <metric name="metric_TMA_....L1_Bound(%)">
+    <event alias="a">EXE_ACTIVITY.BOUND_ON_LOADS</event>
+    <event alias="b">MEMORY_ACTIVITY.STALLS_L1D_MISS</event>
+    <event alias="c">CPU_CLK_UNHALTED.THREAD</event>
+    <formula>100 * ( [ ( ( a - b ) / ( c ) ) , ( 0 ) ].max )</formula>
+    <description>This metric estimates how often the CPU was stalled without loads missing the L1 data cache.  The L1 data cache typically has the shortest latency.  However; in certain cases like loads blocked on older stores; a load might suffer due to high latency even though it is being satisfied by the L1. Another example is loads who miss in the TLB. These cases are characterized by execution unit stalls; while some non-completed demand load lives in the machine without having that demand load missing the L1 cache.</description>
+  </metric>
+  <metric name="metric_TMA_......DTLB_Load(%)">
+    <event alias="a">DTLB_LOAD_MISSES.STLB_HIT:c1</event>
+    <event alias="b">DTLB_LOAD_MISSES.WALK_ACTIVE</event>
+    <event alias="c">CYCLE_ACTIVITY.CYCLES_MEM_ANY</event>
+    <event alias="d">MEMORY_ACTIVITY.CYCLES_L1D_MISS</event>
+    <event alias="e">CPU_CLK_UNHALTED.THREAD</event>
+    <formula>100 * ( [ ( ( 7 ) * a + b ) , ( [ ( c - d ) , ( 0 ) ].max ) ].min / ( e ) )</formula>
+    <description>This metric roughly estimates the fraction of cycles where the Data TLB (DTLB) was missed by load accesses. TLBs (Translation Look-aside Buffers) are processor caches for recently used entries out of the Page Tables that are used to map virtual- to physical-addresses by the operating system. This metric approximates the potential delay of demand loads missing the first-level data TLB (assuming worst case scenario with back to back misses to different pages). This includes hitting in the second-level TLB (STLB) as well as performing a hardware page walk on an STLB miss.</description>
+  </metric>
+  <metric name="metric_TMA_........Load_STLB_Hit(%)">
+    <event alias="a">DTLB_LOAD_MISSES.STLB_HIT:c1</event>
+    <event alias="b">DTLB_LOAD_MISSES.WALK_ACTIVE</event>
+    <event alias="c">CYCLE_ACTIVITY.CYCLES_MEM_ANY</event>
+    <event alias="d">MEMORY_ACTIVITY.CYCLES_L1D_MISS</event>
+    <event alias="e">CPU_CLK_UNHALTED.THREAD</event>
+    <formula>100 * ( ( [ ( ( 7 ) * a + b ) , ( [ ( c - d ) , ( 0 ) ].max ) ].min / ( e ) ) - ( b / ( e ) ) )</formula>
+    <description>This metric roughly estimates the fraction of cycles where the (first level) DTLB was missed by load accesses; that later on hit in second-level TLB (STLB)</description>
+  </metric>
+  <metric name="metric_TMA_........Load_STLB_Miss(%)">
+    <event alias="a">DTLB_LOAD_MISSES.WALK_ACTIVE</event>
+    <event alias="b">CPU_CLK_UNHALTED.THREAD</event>
+    <formula>100 * ( a / ( b ) )</formula>
+    <description>This metric estimates the fraction of cycles where the Second-level TLB (STLB) was missed by load accesses; performing a hardware page walk</description>
+  </metric>
+  <metric name="metric_TMA_......Store_Fwd_Blk(%)">
+    <event alias="a">LD_BLOCKS.STORE_FORWARD</event>
+    <event alias="b">CPU_CLK_UNHALTED.THREAD</event>
+    <formula>100 * ( [ ( ( 13 * a / ( b ) ) ) , ( ( 1 ) ) ].min )</formula>
+    <description>This metric roughly estimates fraction of cycles when the memory subsystem had loads blocked since they could not forward data from earlier (in program order) overlapping stores. To streamline memory operations in the pipeline; a load can avoid waiting for memory if a prior in-flight store is writing the data that the load wants to read (store forwarding process). However; in some cases the load may be blocked for a significant time pending the store forward. For example; when the prior store is writing a smaller region than the load is reading.</description>
+  </metric>
+  <metric name="metric_TMA_......Lock_Latency(%)">
+    <event alias="a">MEM_INST_RETIRED.LOCK_LOADS</event>
+    <event alias="b">L2_RQSTS.ALL_RFO</event>
+    <event alias="c">MEM_INST_RETIRED.ALL_STORES</event>
+    <event alias="d">L2_RQSTS.RFO_HIT</event>
+    <event alias="e">CPU_CLK_UNHALTED.THREAD</event>
+    <event alias="f">OFFCORE_REQUESTS_OUTSTANDING.CYCLES_WITH_DEMAND_RFO</event>
+    <formula>100 * ( [ ( ( ( 16 * [ ( 0 ) , ( a - b ) ].max + ( a / c ) * ( ( 10 ) * d + ( [ ( e - 0 ) , ( f - 0 ) ].min ) ) ) / ( e ) ) ) , ( ( 1 ) ) ].min )</formula>
+    <description>This metric represents fraction of cycles the CPU spent handling cache misses due to lock operations. Due to the microarchitecture handling of locks; they are classified as L1_Bound regardless of what memory source satisfied them.</description>
+  </metric>
+  <metric name="metric_TMA_......Split_Loads(%)">
+    <event alias="a">L1D_PEND_MISS.PENDING</event>
+    <event alias="b">MEM_LOAD_COMPLETED.L1_MISS_ANY</event>
+    <event alias="c">LD_BLOCKS.NO_SR</event>
+    <event alias="d">CPU_CLK_UNHALTED.THREAD</event>
+    <formula>100 * ( [ ( ( ( a / b ) * c / ( d ) ) ) , ( ( 1 ) ) ].min )</formula>
+    <description>This metric estimates fraction of cycles handling memory load split accesses - load that cross 64-byte cache line boundary. </description>
+  </metric>
+  <metric name="metric_TMA_......FB_Full(%)">
+    <event alias="a">L1D_PEND_MISS.FB_FULL</event>
+    <event alias="b">CPU_CLK_UNHALTED.THREAD</event>
+    <formula>100 * ( a / ( b ) )</formula>
+    <description>This metric does a *rough estimation* of how often L1D Fill Buffer unavailability limited additional L1D miss memory access requests to proceed. The higher the metric value; the deeper the memory hierarchy level the misses are satisfied from (metric values &gt;1 are valid). Often it hints on approaching bandwidth limits (to L2 cache; L3 cache or external memory).</description>
+  </metric>
+  <metric name="metric_TMA_....L2_Bound(%)">
+    <event alias="a">MEMORY_ACTIVITY.STALLS_L1D_MISS</event>
+    <event alias="b">MEMORY_ACTIVITY.STALLS_L2_MISS</event>
+    <event alias="c">CPU_CLK_UNHALTED.THREAD</event>
+    <formula>100 * ( ( a - b ) / ( c ) )</formula>
+    <description>This metric estimates how often the CPU was stalled due to L2 cache accesses by loads.  Avoiding cache misses (i.e. L1 misses/L2 hits) can improve the latency and increase performance.</description>
+  </metric>
+  <metric name="metric_TMA_....L3_Bound(%)">
+    <event alias="a">MEMORY_ACTIVITY.STALLS_L2_MISS</event>
+    <event alias="b">MEMORY_ACTIVITY.STALLS_L3_MISS</event>
+    <event alias="c">CPU_CLK_UNHALTED.THREAD</event>
+    <formula>100 * ( ( a - b ) / ( c ) )</formula>
+    <description>This metric estimates how often the CPU was stalled due to loads accesses to L3 cache or contended with a sibling Core.  Avoiding cache misses (i.e. L2 misses/L3 hits) can improve the latency and increase performance.</description>
+  </metric>
+  <metric name="metric_TMA_......Contested_Accesses(%)">
+    <event alias="a">CPU_CLK_UNHALTED.THREAD</event>
+    <event alias="b">CPU_CLK_UNHALTED.REF_TSC</event>
+    <event alias="e">MEM_LOAD_L3_HIT_RETIRED.XSNP_FWD</event>
+    <event alias="f">OCR.DEMAND_DATA_RD.L3_HIT.SNOOP_HITM</event>
+    <event alias="g">OCR.DEMAND_DATA_RD.L3_HIT.SNOOP_HIT_WITH_FWD</event>
+    <event alias="h">MEM_LOAD_L3_HIT_RETIRED.XSNP_MISS</event>
+    <event alias="i">MEM_LOAD_RETIRED.FB_HIT</event>
+    <event alias="j">MEM_LOAD_RETIRED.L1_MISS</event>
+    <constant alias="c">system.tsc_freq</constant>
+    <constant alias="durationtimeinmilliseconds">1000</constant>
+    <formula>100 * ( [ ( ( ( ( ( 80 * ( ( ( a ) / b ) * c / ( 1000000000 ) / ( ( durationtimeinmilliseconds / 1000 ) ) ) ) - ( 4 * ( ( ( a ) / b ) * c / ( 1000000000 ) / ( ( durationtimeinmilliseconds / 1000 ) ) ) ) ) * ( e * ( f / ( f + g ) ) ) + ( ( 79.5 * ( ( ( a ) / b ) * c / ( 1000000000 ) / ( ( durationtimeinmilliseconds / 1000 ) ) ) ) - ( 4 * ( ( ( a ) / b ) * c / ( 1000000000 ) / ( ( durationtimeinmilliseconds / 1000 ) ) ) ) ) * ( h ) ) * ( 1 + ( i / j ) / 2 ) / ( a ) ) ) , ( ( 1 ) ) ].min )</formula>
+    <description>This metric estimates fraction of cycles while the memory subsystem was handling synchronizations due to contested accesses. Contested accesses occur when data written by one Logical Processor are read by another Logical Processor on a different Physical Core. Examples of contested accesses include synchronizations such as locks; true data sharing such as modified locked variables; and false sharing.</description>
+  </metric>
+  <metric name="metric_TMA_......Data_Sharing(%)">
+    <event alias="a">CPU_CLK_UNHALTED.THREAD</event>
+    <event alias="b">CPU_CLK_UNHALTED.REF_TSC</event>
+    <event alias="e">MEM_LOAD_L3_HIT_RETIRED.XSNP_NO_FWD</event>
+    <event alias="f">MEM_LOAD_L3_HIT_RETIRED.XSNP_FWD</event>
+    <event alias="g">OCR.DEMAND_DATA_RD.L3_HIT.SNOOP_HITM</event>
+    <event alias="h">OCR.DEMAND_DATA_RD.L3_HIT.SNOOP_HIT_WITH_FWD</event>
+    <event alias="i">MEM_LOAD_RETIRED.FB_HIT</event>
+    <event alias="j">MEM_LOAD_RETIRED.L1_MISS</event>
+    <constant alias="c">system.tsc_freq</constant>
+    <constant alias="durationtimeinmilliseconds">1000</constant>
+    <formula>100 * ( [ ( ( ( ( 79.5 * ( ( ( a ) / b ) * c / ( 1000000000 ) / ( ( durationtimeinmilliseconds / 1000 ) ) ) ) - ( 4 * ( ( ( a ) / b ) * c / ( 1000000000 ) / ( ( durationtimeinmilliseconds / 1000 ) ) ) ) ) * ( e + f * ( 1 - ( g / ( g + h ) ) ) ) * ( 1 + ( i / j ) / 2 ) / ( a ) ) ) , ( ( 1 ) ) ].min )</formula>
+    <description>This metric estimates fraction of cycles while the memory subsystem was handling synchronizations due to data-sharing accesses. Data shared by multiple Logical Processors (even just read shared) may cause increased access latency due to cache coherency. Excessive data sharing can drastically harm multithreaded performance.</description>
+  </metric>
+  <metric name="metric_TMA_......L3_Hit_Latency(%)">
+    <event alias="a">CPU_CLK_UNHALTED.THREAD</event>
+    <event alias="b">CPU_CLK_UNHALTED.REF_TSC</event>
+    <event alias="e">MEM_LOAD_RETIRED.L3_HIT</event>
+    <event alias="f">MEM_LOAD_RETIRED.FB_HIT</event>
+    <event alias="g">MEM_LOAD_RETIRED.L1_MISS</event>
+    <constant alias="c">system.tsc_freq</constant>
+    <constant alias="durationtimeinmilliseconds">1000</constant>
+    <formula>100 * ( [ ( ( ( ( 37 * ( ( ( a ) / b ) * c / ( 1000000000 ) / ( ( durationtimeinmilliseconds / 1000 ) ) ) ) - ( 4 * ( ( ( a ) / b ) * c / ( 1000000000 ) / ( ( durationtimeinmilliseconds / 1000 ) ) ) ) ) * ( e * ( 1 + ( f / g ) / 2 ) ) / ( a ) ) ) , ( ( 1 ) ) ].min )</formula>
+    <description>This metric estimates fraction of cycles with demand load accesses that hit the L3 cache under unloaded scenarios (possibly L3 latency limited).  Avoiding private cache misses (i.e. L2 misses/L3 hits) will improve the latency; reduce contention with sibling physical cores and increase performance.  Note the value of this node may overlap with its siblings.</description>
+  </metric>
+  <metric name="metric_TMA_......SQ_Full(%)">
+    <event alias="a">XQ.FULL_CYCLES</event>
+    <event alias="b">L1D_PEND_MISS.L2_STALLS</event>
+    <event alias="c">CPU_CLK_UNHALTED.THREAD</event>
+    <formula>100 * ( ( a + b ) / ( c ) )</formula>
+    <description>This metric measures fraction of cycles where the Super Queue (SQ) was full taking into account all request-types and both hardware SMT threads (Logical Processors).</description>
+  </metric>
+  <metric name="metric_TMA_....DRAM_Bound(%)">
+    <event alias="a">MEMORY_ACTIVITY.STALLS_L3_MISS</event>
+    <event alias="b">CPU_CLK_UNHALTED.THREAD</event>
+    <event alias="c">MEM_LOAD_L3_MISS_RETIRED.REMOTE_DRAM</event>
+    <event alias="d">MEM_LOAD_RETIRED.FB_HIT</event>
+    <event alias="e">MEM_LOAD_RETIRED.L1_MISS</event>
+    <event alias="f">MEM_LOAD_L3_MISS_RETIRED.LOCAL_DRAM</event>
+    <event alias="g">MEM_LOAD_L3_MISS_RETIRED.REMOTE_FWD</event>
+    <event alias="h">MEM_LOAD_L3_MISS_RETIRED.REMOTE_HITM</event>
+    <event alias="i">MEM_LOAD_RETIRED.LOCAL_PMM</event>
+    <event alias="j">MEM_LOAD_L3_MISS_RETIRED.REMOTE_PMM</event>
+    <formula>100 * ( [ ( ( ( ( a / ( b ) ) - ( [ ( ( ( ( ( ( 1000000 ) * ( j + i ) &gt; e ) ) ? ( ( ( 1 - ( ( 19 * ( c * ( 1 + ( d / e ) ) ) + 10 * ( ( f * ( 1 + ( d / e ) ) ) + ( g * ( 1 + ( d / e ) ) ) + ( h * ( 1 + ( d / e ) ) ) ) ) / ( ( 19 * ( c * ( 1 + ( d / e ) ) ) + 10 * ( ( f * ( 1 + ( d / e ) ) ) + ( g * ( 1 + ( d / e ) ) ) + ( h * ( 1 + ( d / e ) ) ) ) ) + ( 25 * ( i * ( 1 + ( d / e ) ) ) + 33 * ( j * ( 1 + ( d / e ) ) ) ) ) ) ) * ( a / ( b ) ) ) ) : ( 0 ) ) ) ) , ( ( 1 ) ) ].min ) ) ) ) , ( ( 1 ) ) ].min )</formula>
+    <description>This metric estimates how often the CPU was stalled on accesses to external memory (DRAM) by loads. Better caching can improve the latency and increase performance.</description>
+  </metric>
+  <metric name="metric_TMA_......MEM_Bandwidth(%)">
+    <event alias="a">CPU_CLK_UNHALTED.THREAD</event>
+    <event alias="b">OFFCORE_REQUESTS_OUTSTANDING.DATA_RD:c4</event>
+    <formula>100 * ( ( [ ( a - 0 ) , ( b - 0 ) ].min ) / ( a ) )</formula>
+    <description>This metric estimates fraction of cycles where the core's performance was likely hurt due to approaching bandwidth limits of external memory (DRAM).  The underlying heuristic assumes that a similar off-core traffic is generated by all IA cores. This metric does not aggregate non-data-read requests by this logical processor; requests from other IA Logical Processors/Physical Cores/sockets; or other non-IA devices like GPU; hence the maximum external memory bandwidth limits may or may not be approached when this metric is flagged (see Uncore counters for that).</description>
+  </metric>
+  <metric name="metric_TMA_........MBA_Stalls(%)">
+    <event alias="a">INT_MISC.MBA_STALLS</event>
+    <event alias="b">CPU_CLK_UNHALTED.THREAD</event>
+    <formula>100 * ( a / ( b ) )</formula>
+    <description>This metric estimates fraction of cycles where the core's performance was likely hurt due to memory bandwidth Allocation feature (RDT's memory bandwidth throttling).</description>
+  </metric>
+  <metric name="metric_TMA_......MEM_Latency(%)">
+    <event alias="a">CPU_CLK_UNHALTED.THREAD</event>
+    <event alias="b">OFFCORE_REQUESTS_OUTSTANDING.CYCLES_WITH_DATA_RD</event>
+    <event alias="c">OFFCORE_REQUESTS_OUTSTANDING.DATA_RD:c4</event>
+    <formula>100 * ( ( [ ( a - 0 ) , ( b - 0 ) ].min ) / ( a ) - ( ( [ ( a - 0 ) , ( c - 0 ) ].min ) / ( a ) ) )</formula>
+    <description>This metric estimates fraction of cycles where the performance was likely hurt due to latency from external memory (DRAM).  This metric does not aggregate requests from other Logical Processors/Physical Cores/sockets (see Uncore counters for that).</description>
+  </metric>
+  <metric name="metric_TMA_........Local_DRAM(%)">
+    <event alias="a">CPU_CLK_UNHALTED.THREAD</event>
+    <event alias="b">CPU_CLK_UNHALTED.REF_TSC</event>
+    <event alias="e">MEM_LOAD_L3_MISS_RETIRED.LOCAL_DRAM</event>
+    <event alias="f">MEM_LOAD_RETIRED.FB_HIT</event>
+    <event alias="g">MEM_LOAD_RETIRED.L1_MISS</event>
+    <constant alias="c">system.tsc_freq</constant>
+    <constant alias="durationtimeinmilliseconds">1000</constant>
+    <formula>100 * ( [ ( ( ( ( 108 * ( ( ( a ) / b ) * c / ( 1000000000 ) / ( ( durationtimeinmilliseconds / 1000 ) ) ) ) - ( 37 * ( ( ( a ) / b ) * c / ( 1000000000 ) / ( ( durationtimeinmilliseconds / 1000 ) ) ) ) ) * e * ( 1 + ( f / g ) / 2 ) / ( a ) ) ) , ( ( 1 ) ) ].min )</formula>
+    <description>This metric estimates fraction of cycles while the memory subsystem was handling loads from local memory. Caching will improve the latency and increase performance.</description>
+  </metric>
+  <metric name="metric_TMA_........Remote_DRAM(%)">
+    <event alias="a">CPU_CLK_UNHALTED.THREAD</event>
+    <event alias="b">CPU_CLK_UNHALTED.REF_TSC</event>
+    <event alias="e">MEM_LOAD_L3_MISS_RETIRED.REMOTE_DRAM</event>
+    <event alias="f">MEM_LOAD_RETIRED.FB_HIT</event>
+    <event alias="g">MEM_LOAD_RETIRED.L1_MISS</event>
+    <constant alias="c">system.tsc_freq</constant>
+    <constant alias="durationtimeinmilliseconds">1000</constant>
+    <formula>100 * ( [ ( ( ( ( 186 * ( ( ( a ) / b ) * c / ( 1000000000 ) / ( ( durationtimeinmilliseconds / 1000 ) ) ) ) - ( 37 * ( ( ( a ) / b ) * c / ( 1000000000 ) / ( ( durationtimeinmilliseconds / 1000 ) ) ) ) ) * e * ( 1 + ( f / g ) / 2 ) / ( a ) ) ) , ( ( 1 ) ) ].min )</formula>
+    <description>This metric estimates fraction of cycles while the memory subsystem was handling loads from remote memory. This is caused often due to non-optimal NUMA allocations. #link to NUMA article</description>
+  </metric>
+  <metric name="metric_TMA_........Remote_Cache(%)">
+    <event alias="a">CPU_CLK_UNHALTED.THREAD</event>
+    <event alias="b">CPU_CLK_UNHALTED.REF_TSC</event>
+    <event alias="e">MEM_LOAD_L3_MISS_RETIRED.REMOTE_HITM</event>
+    <event alias="f">MEM_LOAD_L3_MISS_RETIRED.REMOTE_FWD</event>
+    <event alias="g">MEM_LOAD_RETIRED.FB_HIT</event>
+    <event alias="h">MEM_LOAD_RETIRED.L1_MISS</event>
+    <constant alias="c">system.tsc_freq</constant>
+    <constant alias="durationtimeinmilliseconds">1000</constant>
+    <formula>100 * ( [ ( ( ( ( ( 172.5 * ( ( ( a ) / b ) * c / ( 1000000000 ) / ( ( durationtimeinmilliseconds / 1000 ) ) ) ) - ( 37 * ( ( ( a ) / b ) * c / ( 1000000000 ) / ( ( durationtimeinmilliseconds / 1000 ) ) ) ) ) * e + ( ( 172.5 * ( ( ( a ) / b ) * c / ( 1000000000 ) / ( ( durationtimeinmilliseconds / 1000 ) ) ) ) - ( 37 * ( ( ( a ) / b ) * c / ( 1000000000 ) / ( ( durationtimeinmilliseconds / 1000 ) ) ) ) ) * f ) * ( 1 + ( g / h ) / 2 ) / ( a ) ) ) , ( ( 1 ) ) ].min )</formula>
+    <description>This metric estimates fraction of cycles while the memory subsystem was handling loads from remote cache in other sockets including synchronizations issues. This is caused often due to non-optimal NUMA allocations. #link to NUMA article</description>
+  </metric>
+  <metric name="metric_TMA_....PMM_Bound(%)">
+    <event alias="a">MEM_LOAD_L3_MISS_RETIRED.REMOTE_DRAM</event>
+    <event alias="b">MEM_LOAD_RETIRED.FB_HIT</event>
+    <event alias="c">MEM_LOAD_RETIRED.L1_MISS</event>
+    <event alias="d">MEM_LOAD_L3_MISS_RETIRED.LOCAL_DRAM</event>
+    <event alias="e">MEM_LOAD_L3_MISS_RETIRED.REMOTE_FWD</event>
+    <event alias="f">MEM_LOAD_L3_MISS_RETIRED.REMOTE_HITM</event>
+    <event alias="g">MEM_LOAD_RETIRED.LOCAL_PMM</event>
+    <event alias="h">MEM_LOAD_L3_MISS_RETIRED.REMOTE_PMM</event>
+    <event alias="i">MEMORY_ACTIVITY.STALLS_L3_MISS</event>
+    <event alias="j">CPU_CLK_UNHALTED.THREAD</event>
+    <formula>100 * ( [ ( ( ( ( ( ( 1000000 ) * ( h + g ) &gt; c ) ) ? ( ( ( 1 - ( ( 19 * ( a * ( 1 + ( b / c ) ) ) + 10 * ( ( d * ( 1 + ( b / c ) ) ) + ( e * ( 1 + ( b / c ) ) ) + ( f * ( 1 + ( b / c ) ) ) ) ) / ( ( 19 * ( a * ( 1 + ( b / c ) ) ) + 10 * ( ( d * ( 1 + ( b / c ) ) ) + ( e * ( 1 + ( b / c ) ) ) + ( f * ( 1 + ( b / c ) ) ) ) ) + ( 25 * ( g * ( 1 + ( b / c ) ) ) + 33 * ( h * ( 1 + ( b / c ) ) ) ) ) ) ) * ( i / ( j ) ) ) ) : ( 0 ) ) ) ) , ( ( 1 ) ) ].min )</formula>
+    <description>This metric roughly estimates (based on idle latencies) how often the CPU was stalled on accesses to external 3D-Xpoint (Crystal Ridge; a.k.a. IXP) memory by loads; PMM stands for Persistent Memory Module. </description>
+  </metric>
+  <metric name="metric_TMA_....Store_Bound(%)">
+    <event alias="a">EXE_ACTIVITY.BOUND_ON_STORES</event>
+    <event alias="b">CPU_CLK_UNHALTED.THREAD</event>
+    <formula>100 * ( a / ( b ) )</formula>
+    <description>This metric estimates how often CPU was stalled  due to RFO store memory accesses; RFO store issue a read-for-ownership request before the write. Even though store accesses do not typically stall out-of-order CPUs; there are few cases where stores can lead to actual stalls. This metric will be flagged should RFO stores be a bottleneck.</description>
+  </metric>
+  <metric name="metric_TMA_......Store_Latency(%)">
+    <event alias="a">MEM_STORE_RETIRED.L2_HIT</event>
+    <event alias="b">MEM_INST_RETIRED.LOCK_LOADS</event>
+    <event alias="c">MEM_INST_RETIRED.ALL_STORES</event>
+    <event alias="d">CPU_CLK_UNHALTED.THREAD</event>
+    <event alias="e">OFFCORE_REQUESTS_OUTSTANDING.CYCLES_WITH_DEMAND_RFO</event>
+    <formula>100 * ( [ ( ( ( ( a * ( 10 ) * ( 1 - ( b / c ) ) ) + ( 1 - ( b / c ) ) * ( [ ( d - 0 ) , ( e - 0 ) ].min ) ) / ( d ) ) ) , ( ( 1 ) ) ].min )</formula>
+    <description>This metric estimates fraction of cycles the CPU spent handling L1D store misses. Store accesses usually less impact out-of-order core performance; however; holding resources for longer time can lead into undesired implications (e.g. contention on L1D fill-buffer entries - see FB_Full)</description>
+  </metric>
+  <metric name="metric_TMA_......False_Sharing(%)">
+    <event alias="a">CPU_CLK_UNHALTED.THREAD</event>
+    <event alias="b">CPU_CLK_UNHALTED.REF_TSC</event>
+    <event alias="e">OCR.DEMAND_RFO.L3_HIT.SNOOP_HITM</event>
+    <constant alias="c">system.tsc_freq</constant>
+    <constant alias="durationtimeinmilliseconds">1000</constant>
+    <formula>100 * ( [ ( ( ( 80 * ( ( ( a ) / b ) * c / ( 1000000000 ) / ( ( durationtimeinmilliseconds / 1000 ) ) ) ) * e / ( a ) ) ) , ( ( 1 ) ) ].min )</formula>
+    <description>This metric roughly estimates how often CPU was handling synchronizations due to False Sharing. False Sharing is a multithreading hiccup; where multiple Logical Processors contend on different data-elements mapped into the same cache line. </description>
+  </metric>
+  <metric name="metric_TMA_......Split_Stores(%)">
+    <event alias="a">MEM_INST_RETIRED.SPLIT_STORES</event>
+    <event alias="b">CPU_CLK_UNHALTED.DISTRIBUTED</event>
+    <formula>100 * ( a / ( b ) )</formula>
+    <description>This metric represents rate of split store accesses.  Consider aligning your data to the 64-byte cache line granularity.</description>
+  </metric>
+  <metric name="metric_TMA_......Streaming_Stores(%)">
+    <event alias="a">OCR.STREAMING_WR.ANY_RESPONSE</event>
+    <event alias="b">CPU_CLK_UNHALTED.THREAD</event>
+    <formula>100 * ( [ ( ( 9 * a / ( b ) ) ) , ( ( 1 ) ) ].min )</formula>
+    <description>This metric estimates how often CPU was stalled  due to Streaming store memory accesses; Streaming store optimize out a read request required by RFO stores. Even though store accesses do not typically stall out-of-order CPUs; there are few cases where stores can lead to actual stalls. This metric will be flagged should Streaming stores be a bottleneck.</description>
+  </metric>
+  <metric name="metric_TMA_......DTLB_Store(%)">
+    <event alias="a">DTLB_STORE_MISSES.STLB_HIT:c1</event>
+    <event alias="b">DTLB_STORE_MISSES.WALK_ACTIVE</event>
+    <event alias="c">CPU_CLK_UNHALTED.DISTRIBUTED</event>
+    <formula>100 * ( [ ( ( ( ( 7 ) * a + b ) / ( c ) ) ) , ( ( 1 ) ) ].min )</formula>
+    <description>This metric roughly estimates the fraction of cycles spent handling first-level data TLB store misses.  As with ordinary data caching; focus on improving data locality and reducing working-set size to reduce DTLB overhead.  Additionally; consider using profile-guided optimization (PGO) to collocate frequently-used data on the same page.  Try using larger page sizes for large amounts of frequently-used data.</description>
+  </metric>
+  <metric name="metric_TMA_........Store_STLB_Hit(%)">
+    <event alias="a">DTLB_STORE_MISSES.STLB_HIT:c1</event>
+    <event alias="b">DTLB_STORE_MISSES.WALK_ACTIVE</event>
+    <event alias="c">CPU_CLK_UNHALTED.DISTRIBUTED</event>
+    <formula>100 * ( [ ( ( ( [ ( ( ( ( 7 ) * a + b ) / ( c ) ) ) , ( ( 1 ) ) ].min ) - ( [ ( ( b / ( c ) ) ) , ( ( 1 ) ) ].min ) ) ) , ( ( 1 ) ) ].min )</formula>
+    <description>This metric roughly estimates the fraction of cycles where the TLB was missed by store accesses; hitting in the second-level TLB (STLB)</description>
+  </metric>
+  <metric name="metric_TMA_........Store_STLB_Miss(%)">
+    <event alias="a">DTLB_STORE_MISSES.WALK_ACTIVE</event>
+    <event alias="b">CPU_CLK_UNHALTED.DISTRIBUTED</event>
+    <formula>100 * ( [ ( ( a / ( b ) ) ) , ( ( 1 ) ) ].min )</formula>
+    <description>This metric estimates the fraction of cycles where the STLB was missed by store accesses; performing a hardware page walk</description>
+  </metric>
+  <metric name="metric_TMA_..Core_Bound(%)">
+    <event alias="a">PERF_METRICS.BACKEND_BOUND</event>
+    <event alias="b">PERF_METRICS.FRONTEND_BOUND</event>
+    <event alias="c">PERF_METRICS.BAD_SPECULATION</event>
+    <event alias="d">PERF_METRICS.RETIRING</event>
+    <event alias="e">PERF_METRICS.MEMORY_BOUND</event>
+    <formula>100 * ( [ ( 0 ) , ( ( a / ( b + c + d + a ) ) - ( e / ( b + c + d + a ) ) ) ].max )</formula>
+    <description>This metric represents fraction of slots where Core non-memory issues were of a bottleneck.  Shortage in hardware compute resources; or dependencies in software's instructions are both categorized under Core Bound. Hence it may indicate the machine ran out of an out-of-order resource; certain execution units are overloaded or dependencies in program's data- or instruction-flow are limiting the performance (e.g. FP-chained long-latency arithmetic operations).</description>
+  </metric>
+  <metric name="metric_TMA_....Divider(%)">
+    <event alias="a">ARITH.DIV_ACTIVE</event>
+    <event alias="b">CPU_CLK_UNHALTED.THREAD</event>
+    <formula>100 * ( a / ( b ) )</formula>
+    <description>This metric represents fraction of cycles where the Divider unit was active. Divide and square root instructions are performed by the Divider unit and can take considerably longer latency than integer or Floating Point addition; subtraction; or multiplication.</description>
+  </metric>
+  <metric name="metric_TMA_....Ports_Utilization(%)">
+    <event alias="a">EXE_ACTIVITY.3_PORTS_UTIL:u0x80</event>
+    <event alias="b">RESOURCE_STALLS.SCOREBOARD</event>
+    <event alias="c">CPU_CLK_UNHALTED.THREAD</event>
+    <event alias="d">CYCLE_ACTIVITY.STALLS_TOTAL</event>
+    <event alias="e">EXE_ACTIVITY.BOUND_ON_LOADS</event>
+    <event alias="f">EXE_ACTIVITY.1_PORTS_UTIL</event>
+    <event alias="g">PERF_METRICS.RETIRING</event>
+    <event alias="h">PERF_METRICS.FRONTEND_BOUND</event>
+    <event alias="i">PERF_METRICS.BAD_SPECULATION</event>
+    <event alias="j">PERF_METRICS.BACKEND_BOUND</event>
+    <event alias="k">EXE_ACTIVITY.2_PORTS_UTIL:u0xc</event>
+    <event alias="l">ARITH.DIV_ACTIVE</event>
+    <formula>100 * ( ( ( l &lt; ( d - e ) ) ) ? ( ( a + ( b / ( c ) ) * ( d - e ) + ( f + ( g / ( h + i + g + j ) ) * k ) ) / ( c ) ) : ( ( f + ( g / ( h + i + g + j ) ) * k ) / ( c ) ) )</formula>
+    <description>This metric estimates fraction of cycles the CPU performance was potentially limited due to Core computation issues (non divider-related).  Two distinct categories can be attributed into this metric: (1) heavy data-dependency among contiguous instructions would manifest in this metric - such cases are often referred to as low Instruction Level Parallelism (ILP). (2) Contention on some hardware execution unit other than Divider. For example; when there are too many multiply operations.</description>
+  </metric>
+  <metric name="metric_TMA_......Ports_Utilized_0(%)">
+    <event alias="a">EXE_ACTIVITY.3_PORTS_UTIL:u0x80</event>
+    <event alias="b">CPU_CLK_UNHALTED.THREAD</event>
+    <event alias="c">RESOURCE_STALLS.SCOREBOARD</event>
+    <event alias="d">CYCLE_ACTIVITY.STALLS_TOTAL</event>
+    <event alias="e">EXE_ACTIVITY.BOUND_ON_LOADS</event>
+    <formula>100 * ( a / ( b ) + ( c / ( b ) ) * ( d - e ) / ( b ) )</formula>
+    <description>This metric represents fraction of cycles CPU executed no uops on any execution port (Logical Processor cycles since ICL; Physical Core cycles otherwise). Long-latency instructions like divides may contribute to this metric.</description>
+  </metric>
+  <metric name="metric_TMA_........Serializing_Operation(%)">
+    <event alias="a">RESOURCE_STALLS.SCOREBOARD</event>
+    <event alias="b">CPU_CLK_UNHALTED.THREAD</event>
+    <event alias="c">CPU_CLK_UNHALTED.C02</event>
+    <formula>100 * ( ( a / ( b ) ) + ( c / ( b ) ) )</formula>
+    <description>This metric represents fraction of cycles the CPU issue-pipeline was stalled due to serializing operations. Instructions like CPUID; WRMSR or LFENCE serialize the out-of-order execution which may limit performance.</description>
+  </metric>
+  <metric name="metric_TMA_..........Slow_Pause(%)">
+    <event alias="a">CPU_CLK_UNHALTED.PAUSE</event>
+    <event alias="b">CPU_CLK_UNHALTED.THREAD</event>
+    <formula>100 * ( a / ( b ) )</formula>
+    <description>This metric represents fraction of cycles the CPU was stalled due to PAUSE Instructions.</description>
+  </metric>
+  <metric name="metric_TMA_..........C01_WAIT(%)">
+    <event alias="a">CPU_CLK_UNHALTED.C01</event>
+    <event alias="b">CPU_CLK_UNHALTED.THREAD</event>
+    <formula>100 * ( a / ( b ) )</formula>
+    <description>This metric represents fraction of cycles the CPU was stalled due staying in C0.1 power-performance optimized state (Faster wakeup time; Smaller power savings).</description>
+  </metric>
+  <metric name="metric_TMA_..........C02_WAIT(%)">
+    <event alias="a">CPU_CLK_UNHALTED.C02</event>
+    <event alias="b">CPU_CLK_UNHALTED.THREAD</event>
+    <formula>100 * ( a / ( b ) )</formula>
+    <description>This metric represents fraction of cycles the CPU was stalled due staying in C0.2 power-performance optimized state (Slower wakeup time; Larger power savings).</description>
+  </metric>
+  <metric name="metric_TMA_..........Memory_Fence(%)">
+    <event alias="a">MISC2_RETIRED.LFENCE</event>
+    <event alias="b">CPU_CLK_UNHALTED.THREAD</event>
+    <formula>100 * ( [ ( ( 13 * a / ( b ) ) ) , ( ( 1 ) ) ].min )</formula>
+    <description>This metric represents fraction of cycles the CPU was stalled due to LFENCE Instructions.</description>
+  </metric>
+  <metric name="metric_TMA_........Mixing_Vectors(%)">
+    <event alias="a">ASSISTS.SSE_AVX_MIX</event>
+    <event alias="b">CPU_CLK_UNHALTED.THREAD</event>
+    <formula>100 * ( [ ( ( 160 * a / ( b ) ) ) , ( ( 1 ) ) ].min )</formula>
+    <description>This metric estimates penalty in terms of percentage of([SKL+] injected blend uops out of all Uops Issued; the Count Domain; [ADL+] cycles). Usually a Mixing_Vectors over 5% is worth investigating. Read more in Appendix B1 of the Optimizations Guide for this topic.</description>
+  </metric>
+  <metric name="metric_TMA_........AMX_Busy(%)">
+    <event alias="a">EXE.AMX_BUSY</event>
+    <event alias="b">CPU_CLK_UNHALTED.DISTRIBUTED</event>
+    <formula>100 * ( a / ( b ) )</formula>
+    <description>This metric estimates fraction of cycles where the Advanced Matrix eXtensions (AMX) execution engine was busy with tile (arithmetic) operations</description>
+  </metric>
+  <metric name="metric_TMA_......Ports_Utilized_1(%)">
+    <event alias="a">EXE_ACTIVITY.1_PORTS_UTIL</event>
+    <event alias="b">CPU_CLK_UNHALTED.THREAD</event>
+    <formula>100 * ( a / ( b ) )</formula>
+    <description>This metric represents fraction of cycles where the CPU executed total of 1 uop per cycle on all execution ports (Logical Processor cycles since ICL; Physical Core cycles otherwise). This can be due to heavy data-dependency among software instructions; or over oversubscribing a particular hardware resource. In some other cases with high 1_Port_Utilized and L1_Bound; this metric can point to L1 data-cache latency bottleneck that may not necessarily manifest with complete execution starvation (due to the short L1 latency e.g. walking a linked list) - looking at the assembly can be helpful.</description>
+  </metric>
+  <metric name="metric_TMA_......Ports_Utilized_2(%)">
+    <event alias="a">EXE_ACTIVITY.2_PORTS_UTIL</event>
+    <event alias="b">CPU_CLK_UNHALTED.THREAD</event>
+    <formula>100 * ( a / ( b ) )</formula>
+    <description>This metric represents fraction of cycles CPU executed total of 2 uops per cycle on all execution ports (Logical Processor cycles since ICL; Physical Core cycles otherwise).  Loop Vectorization -most compilers feature auto-Vectorization options today- reduces pressure on the execution ports as multiple elements are calculated with same uop.</description>
+  </metric>
+  <metric name="metric_TMA_......Ports_Utilized_3m(%)">
+    <event alias="a">UOPS_EXECUTED.CYCLES_GE_3</event>
+    <event alias="b">CPU_CLK_UNHALTED.THREAD</event>
+    <formula>100 * ( a / ( b ) )</formula>
+    <description>This metric represents fraction of cycles CPU executed total of 3 or more uops per cycle on all execution ports (Logical Processor cycles since ICL; Physical Core cycles otherwise).</description>
+  </metric>
+  <metric name="metric_TMA_........ALU_Op_Utilization(%)">
+    <event alias="a">UOPS_DISPATCHED.PORT_0</event>
+    <event alias="b">UOPS_DISPATCHED.PORT_1</event>
+    <event alias="c">UOPS_DISPATCHED.PORT_5_11</event>
+    <event alias="d">UOPS_DISPATCHED.PORT_6</event>
+    <event alias="e">CPU_CLK_UNHALTED.DISTRIBUTED</event>
+    <formula>100 * ( ( a + b + c + d ) / ( 5 * ( e ) ) )</formula>
+    <description>This metric represents Core fraction of cycles CPU dispatched uops on execution ports for ALU operations.</description>
+  </metric>
+  <metric name="metric_TMA_..........Port_0(%)">
+    <event alias="a">UOPS_DISPATCHED.PORT_0</event>
+    <event alias="b">CPU_CLK_UNHALTED.DISTRIBUTED</event>
+    <formula>100 * ( a / ( b ) )</formula>
+    <description>This metric represents Core fraction of cycles CPU dispatched uops on execution port 0 ([SNB+] ALU; [HSW+] ALU and 2nd branch)</description>
+  </metric>
+  <metric name="metric_TMA_..........Port_1(%)">
+    <event alias="a">UOPS_DISPATCHED.PORT_1</event>
+    <event alias="b">CPU_CLK_UNHALTED.DISTRIBUTED</event>
+    <formula>100 * ( a / ( b ) )</formula>
+    <description>This metric represents Core fraction of cycles CPU dispatched uops on execution port 1 (ALU)</description>
+  </metric>
+  <metric name="metric_TMA_..........Port_6(%)">
+    <event alias="a">UOPS_DISPATCHED.PORT_6</event>
+    <event alias="b">CPU_CLK_UNHALTED.DISTRIBUTED</event>
+    <formula>100 * ( a / ( b ) )</formula>
+    <description>This metric represents Core fraction of cycles CPU dispatched uops on execution port 6 ([HSW+] Primary Branch and simple ALU)</description>
+  </metric>
+  <metric name="metric_TMA_........Load_Op_Utilization(%)">
+    <event alias="a">UOPS_DISPATCHED.PORT_2_3_10</event>
+    <event alias="b">CPU_CLK_UNHALTED.DISTRIBUTED</event>
+    <formula>100 * ( a / ( 3 * ( b ) ) )</formula>
+    <description>This metric represents Core fraction of cycles CPU dispatched uops on execution port for Load operations</description>
+  </metric>
+  <metric name="metric_TMA_........Store_Op_Utilization(%)">
+    <event alias="a">UOPS_DISPATCHED.PORT_4_9</event>
+    <event alias="b">UOPS_DISPATCHED.PORT_7_8</event>
+    <event alias="c">CPU_CLK_UNHALTED.DISTRIBUTED</event>
+    <formula>100 * ( ( a + b ) / ( 4 * ( c ) ) )</formula>
+    <description>This metric represents Core fraction of cycles CPU dispatched uops on execution port for Store operations</description>
+  </metric>
+  <metric name="metric_TMA_Retiring(%)">
+    <event alias="a">PERF_METRICS.RETIRING</event>
+    <event alias="b">PERF_METRICS.FRONTEND_BOUND</event>
+    <event alias="c">PERF_METRICS.BAD_SPECULATION</event>
+    <event alias="d">PERF_METRICS.BACKEND_BOUND</event>
+    <formula>100 * ( a / ( b + c + a + d ) )</formula>
+    <description>This category represents fraction of slots utilized by useful work i.e. issued uops that eventually get retired. Ideally; all pipeline slots would be attributed to the Retiring category.  Retiring of 100% would indicate the maximum Pipeline_Width throughput was achieved.  Maximizing Retiring typically increases the Instructions-per-cycle (see IPC metric). Note that a high Retiring value does not necessary mean there is no room for more performance.  For example; Heavy-operations or Microcode Assists are categorized under Retiring. They often indicate suboptimal performance and can often be optimized or avoided. </description>
+  </metric>
+  <metric name="metric_TMA_..Light_Operations(%)">
+    <event alias="a">PERF_METRICS.RETIRING</event>
+    <event alias="b">PERF_METRICS.FRONTEND_BOUND</event>
+    <event alias="c">PERF_METRICS.BAD_SPECULATION</event>
+    <event alias="d">PERF_METRICS.BACKEND_BOUND</event>
+    <event alias="e">PERF_METRICS.HEAVY_OPERATIONS</event>
+    <formula>100 * ( [ ( 0 ) , ( ( a / ( b + c + a + d ) ) - ( e / ( b + c + a + d ) ) ) ].max )</formula>
+    <description>This metric represents fraction of slots where the CPU was retiring light-weight operations; instructions that require no more than one uop (micro-operation). This correlates with total number of instructions used by the program. A uops-per-instruction (see UopPI metric) ratio of 1 or less should be expected for decently optimized code running on Intel Core/Xeon products. While this often indicates efficient X86 instructions were executed; high value does not necessarily mean better performance cannot be achieved. ([ICL+] Note this may undercount due to approximation using indirect events; [ADL+] .)</description>
+  </metric>
+  <metric name="metric_TMA_....FP_Arith(%)">
+    <event alias="a">PERF_METRICS.RETIRING</event>
+    <event alias="b">PERF_METRICS.FRONTEND_BOUND</event>
+    <event alias="c">PERF_METRICS.BAD_SPECULATION</event>
+    <event alias="d">PERF_METRICS.BACKEND_BOUND</event>
+    <event alias="e">UOPS_EXECUTED.X87</event>
+    <event alias="f">UOPS_EXECUTED.THREAD</event>
+    <event alias="g">FP_ARITH_INST_RETIRED.SCALAR</event>
+    <event alias="h">FP_ARITH_INST_RETIRED2.SCALAR</event>
+    <event alias="i">TOPDOWN.SLOTS:perf_metrics</event>
+    <event alias="j">FP_ARITH_INST_RETIRED.128B_PACKED_DOUBLE:u0xfc</event>
+    <event alias="k">FP_ARITH_INST_RETIRED2.VECTOR</event>
+    <event alias="l">AMX_OPS_RETIRED.BF16:c1</event>
+    <formula>100 * ( ( ( a / ( b + c + a + d ) ) * e / f ) + ( ( g + h ) / ( ( a / ( b + c + a + d ) ) * ( i ) ) ) + ( [ ( ( ( j + k ) / ( ( a / ( b + c + a + d ) ) * ( i ) ) ) ) , ( ( 1 ) ) ].min ) + ( l / ( ( a / ( b + c + a + d ) ) * ( i ) ) ) )</formula>
+    <description>This metric represents overall arithmetic floating-point (FP) operations fraction the CPU has executed (retired). Note this metric's value may exceed its parent due to use of "Uops" CountDomain and FMA double-counting.</description>
+  </metric>
+  <metric name="metric_TMA_......X87_Use(%)">
+    <event alias="a">PERF_METRICS.RETIRING</event>
+    <event alias="b">PERF_METRICS.FRONTEND_BOUND</event>
+    <event alias="c">PERF_METRICS.BAD_SPECULATION</event>
+    <event alias="d">PERF_METRICS.BACKEND_BOUND</event>
+    <event alias="e">UOPS_EXECUTED.X87</event>
+    <event alias="f">UOPS_EXECUTED.THREAD</event>
+    <formula>100 * ( ( a / ( b + c + a + d ) ) * e / f )</formula>
+    <description>This metric serves as an approximation of legacy x87 usage. It accounts for instructions beyond X87 FP arithmetic operations; hence may be used as a thermometer to avoid X87 high usage and preferably upgrade to modern ISA. See Tip under Tuning Hint.</description>
+  </metric>
+  <metric name="metric_TMA_......FP_Scalar(%)">
+    <event alias="a">FP_ARITH_INST_RETIRED.SCALAR</event>
+    <event alias="b">FP_ARITH_INST_RETIRED2.SCALAR</event>
+    <event alias="c">PERF_METRICS.RETIRING</event>
+    <event alias="d">PERF_METRICS.FRONTEND_BOUND</event>
+    <event alias="e">PERF_METRICS.BAD_SPECULATION</event>
+    <event alias="f">PERF_METRICS.BACKEND_BOUND</event>
+    <event alias="g">TOPDOWN.SLOTS:perf_metrics</event>
+    <formula>100 * ( ( a + b ) / ( ( c / ( d + e + c + f ) ) * ( g ) ) )</formula>
+    <description>This metric approximates arithmetic floating-point (FP) scalar uops fraction the CPU has retired. May overcount due to FMA double counting.</description>
+  </metric>
+  <metric name="metric_TMA_......FP_Vector(%)">
+    <event alias="a">FP_ARITH_INST_RETIRED.128B_PACKED_DOUBLE:u0xfc</event>
+    <event alias="b">FP_ARITH_INST_RETIRED2.VECTOR</event>
+    <event alias="c">PERF_METRICS.RETIRING</event>
+    <event alias="d">PERF_METRICS.FRONTEND_BOUND</event>
+    <event alias="e">PERF_METRICS.BAD_SPECULATION</event>
+    <event alias="f">PERF_METRICS.BACKEND_BOUND</event>
+    <event alias="g">TOPDOWN.SLOTS:perf_metrics</event>
+    <formula>100 * ( [ ( ( ( a + b ) / ( ( c / ( d + e + c + f ) ) * ( g ) ) ) ) , ( ( 1 ) ) ].min )</formula>
+    <description>This metric approximates arithmetic floating-point (FP) vector uops fraction the CPU has retired aggregated across all vector widths. May overcount due to FMA double counting.</description>
+  </metric>
+  <metric name="metric_TMA_........FP_Vector_128b(%)">
+    <event alias="a">FP_ARITH_INST_RETIRED.128B_PACKED_DOUBLE</event>
+    <event alias="b">FP_ARITH_INST_RETIRED.128B_PACKED_SINGLE</event>
+    <event alias="c">FP_ARITH_INST_RETIRED2.128B_PACKED_HALF</event>
+    <event alias="d">PERF_METRICS.RETIRING</event>
+    <event alias="e">PERF_METRICS.FRONTEND_BOUND</event>
+    <event alias="f">PERF_METRICS.BAD_SPECULATION</event>
+    <event alias="g">PERF_METRICS.BACKEND_BOUND</event>
+    <event alias="h">TOPDOWN.SLOTS:perf_metrics</event>
+    <formula>100 * ( [ ( ( ( a + b + c ) / ( ( d / ( e + f + d + g ) ) * ( h ) ) ) ) , ( ( 1 ) ) ].min )</formula>
+    <description>This metric approximates arithmetic FP vector uops fraction the CPU has retired for 128-bit wide vectors. May overcount due to FMA double counting.</description>
+  </metric>
+  <metric name="metric_TMA_........FP_Vector_256b(%)">
+    <event alias="a">FP_ARITH_INST_RETIRED.256B_PACKED_DOUBLE</event>
+    <event alias="b">FP_ARITH_INST_RETIRED.256B_PACKED_SINGLE</event>
+    <event alias="c">FP_ARITH_INST_RETIRED2.256B_PACKED_HALF</event>
+    <event alias="d">PERF_METRICS.RETIRING</event>
+    <event alias="e">PERF_METRICS.FRONTEND_BOUND</event>
+    <event alias="f">PERF_METRICS.BAD_SPECULATION</event>
+    <event alias="g">PERF_METRICS.BACKEND_BOUND</event>
+    <event alias="h">TOPDOWN.SLOTS:perf_metrics</event>
+    <formula>100 * ( [ ( ( ( a + b + c ) / ( ( d / ( e + f + d + g ) ) * ( h ) ) ) ) , ( ( 1 ) ) ].min )</formula>
+    <description>This metric approximates arithmetic FP vector uops fraction the CPU has retired for 256-bit wide vectors. May overcount due to FMA double counting.</description>
+  </metric>
+  <metric name="metric_TMA_........FP_Vector_512b(%)">
+    <event alias="a">FP_ARITH_INST_RETIRED.512B_PACKED_DOUBLE</event>
+    <event alias="b">FP_ARITH_INST_RETIRED.512B_PACKED_SINGLE</event>
+    <event alias="c">FP_ARITH_INST_RETIRED2.512B_PACKED_HALF</event>
+    <event alias="d">PERF_METRICS.RETIRING</event>
+    <event alias="e">PERF_METRICS.FRONTEND_BOUND</event>
+    <event alias="f">PERF_METRICS.BAD_SPECULATION</event>
+    <event alias="g">PERF_METRICS.BACKEND_BOUND</event>
+    <event alias="h">TOPDOWN.SLOTS:perf_metrics</event>
+    <formula>100 * ( [ ( ( ( a + b + c ) / ( ( d / ( e + f + d + g ) ) * ( h ) ) ) ) , ( ( 1 ) ) ].min )</formula>
+    <description>This metric approximates arithmetic FP vector uops fraction the CPU has retired for 512-bit wide vectors. May overcount due to FMA double counting.</description>
+  </metric>
+  <metric name="metric_TMA_......FP_AMX(%)">
+    <event alias="a">AMX_OPS_RETIRED.BF16:c1</event>
+    <event alias="b">PERF_METRICS.RETIRING</event>
+    <event alias="c">PERF_METRICS.FRONTEND_BOUND</event>
+    <event alias="d">PERF_METRICS.BAD_SPECULATION</event>
+    <event alias="e">PERF_METRICS.BACKEND_BOUND</event>
+    <event alias="f">TOPDOWN.SLOTS:perf_metrics</event>
+    <formula>100 * ( a / ( ( b / ( c + d + b + e ) ) * ( f ) ) )</formula>
+    <description>This metric approximates arithmetic floating-point (FP) matrix uops fraction the CPU has retired (aggregated across all supported FP datatypes in AMX engine). Refer to AMX_Busy and GFLOPs metrics for actual AMX utilization and FP performance; resp.</description>
+  </metric>
+  <metric name="metric_TMA_....Int_Operations(%)">
+    <event alias="a">INT_VEC_RETIRED.ADD_128</event>
+    <event alias="b">INT_VEC_RETIRED.VNNI_128</event>
+    <event alias="c">PERF_METRICS.RETIRING</event>
+    <event alias="d">PERF_METRICS.FRONTEND_BOUND</event>
+    <event alias="e">PERF_METRICS.BAD_SPECULATION</event>
+    <event alias="f">PERF_METRICS.BACKEND_BOUND</event>
+    <event alias="g">TOPDOWN.SLOTS:perf_metrics</event>
+    <event alias="h">INT_VEC_RETIRED.ADD_256</event>
+    <event alias="i">INT_VEC_RETIRED.MUL_256</event>
+    <event alias="j">INT_VEC_RETIRED.VNNI_256</event>
+    <event alias="k">INT_VEC_RETIRED.SHUFFLES</event>
+    <event alias="l">AMX_OPS_RETIRED.INT8:c1</event>
+    <formula>100 * ( ( ( a + b ) / ( ( c / ( d + e + c + f ) ) * ( g ) ) ) + ( ( h + i + j ) / ( ( c / ( d + e + c + f ) ) * ( g ) ) ) + ( k / ( ( c / ( d + e + c + f ) ) * ( g ) ) ) + ( l / ( ( c / ( d + e + c + f ) ) * ( g ) ) ) )</formula>
+    <description>This metric represents overall Integer (Int) select operations fraction the CPU has executed (retired). Vector/Matrix Int operations and shuffles are counted. Note this metric's value may exceed its parent due to use of "Uops" CountDomain.</description>
+  </metric>
+  <metric name="metric_TMA_......Int_Vector_128b(%)">
+    <event alias="a">INT_VEC_RETIRED.ADD_128</event>
+    <event alias="b">INT_VEC_RETIRED.VNNI_128</event>
+    <event alias="c">PERF_METRICS.RETIRING</event>
+    <event alias="d">PERF_METRICS.FRONTEND_BOUND</event>
+    <event alias="e">PERF_METRICS.BAD_SPECULATION</event>
+    <event alias="f">PERF_METRICS.BACKEND_BOUND</event>
+    <event alias="g">TOPDOWN.SLOTS:perf_metrics</event>
+    <formula>100 * ( ( a + b ) / ( ( c / ( d + e + c + f ) ) * ( g ) ) )</formula>
+    <description>This metric represents 128-bit vector Integer ADD/SUB/SAD or VNNI (Vector Neural Network Instructions) uops fraction the CPU has retired.</description>
+  </metric>
+  <metric name="metric_TMA_......Int_Vector_256b(%)">
+    <event alias="a">INT_VEC_RETIRED.ADD_256</event>
+    <event alias="b">INT_VEC_RETIRED.MUL_256</event>
+    <event alias="c">INT_VEC_RETIRED.VNNI_256</event>
+    <event alias="d">PERF_METRICS.RETIRING</event>
+    <event alias="e">PERF_METRICS.FRONTEND_BOUND</event>
+    <event alias="f">PERF_METRICS.BAD_SPECULATION</event>
+    <event alias="g">PERF_METRICS.BACKEND_BOUND</event>
+    <event alias="h">TOPDOWN.SLOTS:perf_metrics</event>
+    <formula>100 * ( ( a + b + c ) / ( ( d / ( e + f + d + g ) ) * ( h ) ) )</formula>
+    <description>This metric represents 256-bit vector Integer ADD/SUB/SAD or VNNI (Vector Neural Network Instructions) uops fraction the CPU has retired.</description>
+  </metric>
+  <metric name="metric_TMA_......Int_AMX(%)">
+    <event alias="a">AMX_OPS_RETIRED.INT8:c1</event>
+    <event alias="b">PERF_METRICS.RETIRING</event>
+    <event alias="c">PERF_METRICS.FRONTEND_BOUND</event>
+    <event alias="d">PERF_METRICS.BAD_SPECULATION</event>
+    <event alias="e">PERF_METRICS.BACKEND_BOUND</event>
+    <event alias="f">TOPDOWN.SLOTS:perf_metrics</event>
+    <formula>100 * ( a / ( ( b / ( c + d + b + e ) ) * ( f ) ) )</formula>
+    <description>This metric approximates arithmetic Integer (Int) matrix uops fraction the CPU has retired (aggregated across all supported Int datatypes in AMX engine). Refer to AMX_Busy and TIOPs metrics for actual AMX utilization and Int performance; resp.</description>
+  </metric>
+  <metric name="metric_TMA_......Shuffles_256b(%)">
+    <event alias="a">INT_VEC_RETIRED.SHUFFLES</event>
+    <event alias="b">PERF_METRICS.RETIRING</event>
+    <event alias="c">PERF_METRICS.FRONTEND_BOUND</event>
+    <event alias="d">PERF_METRICS.BAD_SPECULATION</event>
+    <event alias="e">PERF_METRICS.BACKEND_BOUND</event>
+    <event alias="f">TOPDOWN.SLOTS:perf_metrics</event>
+    <formula>100 * ( a / ( ( b / ( c + d + b + e ) ) * ( f ) ) )</formula>
+    <description>This metric represents Shuffle (cross "vector lane" data transfers) uops fraction the CPU has retired.</description>
+  </metric>
+  <metric name="metric_TMA_....Memory_Operations(%)">
+    <event alias="a">PERF_METRICS.RETIRING</event>
+    <event alias="b">PERF_METRICS.FRONTEND_BOUND</event>
+    <event alias="c">PERF_METRICS.BAD_SPECULATION</event>
+    <event alias="d">PERF_METRICS.BACKEND_BOUND</event>
+    <event alias="e">PERF_METRICS.HEAVY_OPERATIONS</event>
+    <event alias="f">MEM_UOP_RETIRED.ANY</event>
+    <event alias="g">TOPDOWN.SLOTS:perf_metrics</event>
+    <formula>100 * ( ( [ ( 0 ) , ( ( a / ( b + c + a + d ) ) - ( e / ( b + c + a + d ) ) ) ].max ) * f / ( ( a / ( b + c + a + d ) ) * ( g ) ) )</formula>
+    <description>This metric represents fraction of slots where the CPU was retiring memory operations; uops for memory load or store accesses.</description>
+  </metric>
+  <metric name="metric_TMA_....Fused_Instructions(%)">
+    <event alias="a">PERF_METRICS.RETIRING</event>
+    <event alias="b">PERF_METRICS.FRONTEND_BOUND</event>
+    <event alias="c">PERF_METRICS.BAD_SPECULATION</event>
+    <event alias="d">PERF_METRICS.BACKEND_BOUND</event>
+    <event alias="e">PERF_METRICS.HEAVY_OPERATIONS</event>
+    <event alias="f">INST_RETIRED.MACRO_FUSED</event>
+    <event alias="g">TOPDOWN.SLOTS:perf_metrics</event>
+    <formula>100 * ( ( [ ( 0 ) , ( ( a / ( b + c + a + d ) ) - ( e / ( b + c + a + d ) ) ) ].max ) * f / ( ( a / ( b + c + a + d ) ) * ( g ) ) )</formula>
+    <description>This metric represents fraction of slots where the CPU was retiring fused instructions; where one uop can represent multiple contiguous instructions. The instruction pairs of CMP+JCC or DEC+JCC are commonly used examples.</description>
+  </metric>
+  <metric name="metric_TMA_....Non_Fused_Branches(%)">
+    <event alias="a">PERF_METRICS.RETIRING</event>
+    <event alias="b">PERF_METRICS.FRONTEND_BOUND</event>
+    <event alias="c">PERF_METRICS.BAD_SPECULATION</event>
+    <event alias="d">PERF_METRICS.BACKEND_BOUND</event>
+    <event alias="e">PERF_METRICS.HEAVY_OPERATIONS</event>
+    <event alias="f">BR_INST_RETIRED.ALL_BRANCHES</event>
+    <event alias="g">INST_RETIRED.MACRO_FUSED</event>
+    <event alias="h">TOPDOWN.SLOTS:perf_metrics</event>
+    <formula>100 * ( ( [ ( 0 ) , ( ( a / ( b + c + a + d ) ) - ( e / ( b + c + a + d ) ) ) ].max ) * ( f - g ) / ( ( a / ( b + c + a + d ) ) * ( h ) ) )</formula>
+    <description>This metric represents fraction of slots where the CPU was retiring branch instructions that were not fused. Non-conditional branches like direct JMP or CALL would count here. Can be used to examine fusible conditional jumps that were not fused.</description>
+  </metric>
+  <metric name="metric_TMA_....Nop_Instructions(%)">
+    <event alias="a">PERF_METRICS.RETIRING</event>
+    <event alias="b">PERF_METRICS.FRONTEND_BOUND</event>
+    <event alias="c">PERF_METRICS.BAD_SPECULATION</event>
+    <event alias="d">PERF_METRICS.BACKEND_BOUND</event>
+    <event alias="e">PERF_METRICS.HEAVY_OPERATIONS</event>
+    <event alias="f">INST_RETIRED.NOP</event>
+    <event alias="g">TOPDOWN.SLOTS:perf_metrics</event>
+    <formula>100 * ( ( [ ( 0 ) , ( ( a / ( b + c + a + d ) ) - ( e / ( b + c + a + d ) ) ) ].max ) * f / ( ( a / ( b + c + a + d ) ) * ( g ) ) )</formula>
+    <description>This metric represents fraction of slots where the CPU was retiring NOP (no op) instructions. Compilers often use NOPs for certain address alignments - e.g. start address of a function or loop body.</description>
+  </metric>
+  <metric name="metric_TMA_....Other_Light_Ops(%)">
+    <event alias="a">PERF_METRICS.RETIRING</event>
+    <event alias="b">PERF_METRICS.FRONTEND_BOUND</event>
+    <event alias="c">PERF_METRICS.BAD_SPECULATION</event>
+    <event alias="d">PERF_METRICS.BACKEND_BOUND</event>
+    <event alias="e">PERF_METRICS.HEAVY_OPERATIONS</event>
+    <event alias="f">UOPS_EXECUTED.X87</event>
+    <event alias="g">UOPS_EXECUTED.THREAD</event>
+    <event alias="h">FP_ARITH_INST_RETIRED.SCALAR</event>
+    <event alias="i">FP_ARITH_INST_RETIRED2.SCALAR</event>
+    <event alias="j">TOPDOWN.SLOTS:perf_metrics</event>
+    <event alias="k">FP_ARITH_INST_RETIRED.128B_PACKED_DOUBLE:u0xfc</event>
+    <event alias="l">FP_ARITH_INST_RETIRED2.VECTOR</event>
+    <event alias="m">AMX_OPS_RETIRED.BF16:c1</event>
+    <event alias="n">INT_VEC_RETIRED.ADD_128</event>
+    <event alias="o">INT_VEC_RETIRED.VNNI_128</event>
+    <event alias="p">INT_VEC_RETIRED.ADD_256</event>
+    <event alias="q">INT_VEC_RETIRED.MUL_256</event>
+    <event alias="r">INT_VEC_RETIRED.VNNI_256</event>
+    <event alias="s">INT_VEC_RETIRED.SHUFFLES</event>
+    <event alias="t">AMX_OPS_RETIRED.INT8:c1</event>
+    <event alias="u">MEM_UOP_RETIRED.ANY</event>
+    <event alias="v">INST_RETIRED.MACRO_FUSED</event>
+    <event alias="w">BR_INST_RETIRED.ALL_BRANCHES</event>
+    <event alias="x">INST_RETIRED.NOP</event>
+    <formula>100 * ( [ ( 0 ) , ( ( [ ( 0 ) , ( ( a / ( b + c + a + d ) ) - ( e / ( b + c + a + d ) ) ) ].max ) - ( ( ( ( a / ( b + c + a + d ) ) * f / g ) + ( ( h + i ) / ( ( a / ( b + c + a + d ) ) * ( j ) ) ) + ( [ ( ( ( k + l ) / ( ( a / ( b + c + a + d ) ) * ( j ) ) ) ) , ( ( 1 ) ) ].min ) + ( m / ( ( a / ( b + c + a + d ) ) * ( j ) ) ) ) + ( ( ( n + o ) / ( ( a / ( b + c + a + d ) ) * ( j ) ) ) + ( ( p + q + r ) / ( ( a / ( b + c + a + d ) ) * ( j ) ) ) + ( s / ( ( a / ( b + c + a + d ) ) * ( j ) ) ) + ( t / ( ( a / ( b + c + a + d ) ) * ( j ) ) ) ) + ( ( [ ( 0 ) , ( ( a / ( b + c + a + d ) ) - ( e / ( b + c + a + d ) ) ) ].max ) * u / ( ( a / ( b + c + a + d ) ) * ( j ) ) ) + ( ( [ ( 0 ) , ( ( a / ( b + c + a + d ) ) - ( e / ( b + c + a + d ) ) ) ].max ) * v / ( ( a / ( b + c + a + d ) ) * ( j ) ) ) + ( ( [ ( 0 ) , ( ( a / ( b + c + a + d ) ) - ( e / ( b + c + a + d ) ) ) ].max ) * ( w - v ) / ( ( a / ( b + c + a + d ) ) * ( j ) ) ) + ( ( [ ( 0 ) , ( ( a / ( b + c + a + d ) ) - ( e / ( b + c + a + d ) ) ) ].max ) * x / ( ( a / ( b + c + a + d ) ) * ( j ) ) ) ) ) ].max )</formula>
+    <description>This metric represents the remaining light uops fraction the CPU has executed - remaining means not covered by other sibling nodes. May undercount due to FMA double counting</description>
+  </metric>
+  <metric name="metric_TMA_..Heavy_Operations(%)">
+    <event alias="a">PERF_METRICS.HEAVY_OPERATIONS</event>
+    <event alias="b">PERF_METRICS.FRONTEND_BOUND</event>
+    <event alias="c">PERF_METRICS.BAD_SPECULATION</event>
+    <event alias="d">PERF_METRICS.RETIRING</event>
+    <event alias="e">PERF_METRICS.BACKEND_BOUND</event>
+    <formula>100 * ( a / ( b + c + d + e ) )</formula>
+    <description>This metric represents fraction of slots where the CPU was retiring heavy-weight operations; instructions that require two or more uops or micro-coded sequences. This highly-correlates with the uop length of these instructions/sequences. ([ICL+] Note this may overcount due to approximation using indirect events; [ADL+] .)</description>
+  </metric>
+  <metric name="metric_TMA_....Few_Uops_Instructions(%)">
+    <event alias="a">PERF_METRICS.HEAVY_OPERATIONS</event>
+    <event alias="b">PERF_METRICS.FRONTEND_BOUND</event>
+    <event alias="c">PERF_METRICS.BAD_SPECULATION</event>
+    <event alias="d">PERF_METRICS.RETIRING</event>
+    <event alias="e">PERF_METRICS.BACKEND_BOUND</event>
+    <event alias="f">UOPS_RETIRED.MS</event>
+    <event alias="g">TOPDOWN.SLOTS:perf_metrics</event>
+    <formula>100 * ( [ ( 0 ) , ( ( a / ( b + c + d + e ) ) - ( f / ( g ) ) ) ].max )</formula>
+    <description>This metric represents fraction of slots where the CPU was retiring instructions that that are decoder into two or up to ([SNB+] four; [ADL+] five) uops. This highly-correlates with the number of uops in such instructions.</description>
+  </metric>
+  <metric name="metric_TMA_....Microcode_Sequencer(%)">
+    <event alias="a">UOPS_RETIRED.MS</event>
+    <event alias="b">TOPDOWN.SLOTS:perf_metrics</event>
+    <formula>100 * ( a / ( b ) )</formula>
+    <description>This metric represents fraction of slots the CPU was retiring uops fetched by the Microcode Sequencer (MS) unit.  The MS is used for CISC instructions not supported by the default decoders (like repeat move strings; or CPUID); or by microcode assists used to address some operation modes (like in Floating Point assists). These cases can often be avoided.</description>
+  </metric>
+  <metric name="metric_TMA_......Assists(%)">
+    <event alias="a">ASSISTS.ANY</event>
+    <event alias="b">TOPDOWN.SLOTS:perf_metrics</event>
+    <formula>100 * ( [ ( ( ( ( 99 *3 + 63 + 30 ) / 5 ) * a / ( b ) ) ) , ( ( 1 ) ) ].min )</formula>
+    <description>This metric estimates fraction of slots the CPU retired uops delivered by the Microcode_Sequencer as a result of Assists. Assists are long sequences of uops that are required in certain corner-cases for operations that cannot be handled natively by the execution pipeline. For example; when working with very small floating point values (so-called Denormals); the FP units are not set up to perform these operations natively. Instead; a sequence of instructions to perform the computation on the Denormals is injected into the pipeline. Since these microcode sequences might be dozens of uops long; Assists can be extremely deleterious to performance and they can be avoided in many cases.</description>
+  </metric>
+  <metric name="metric_TMA_........Page_Faults(%)">
+    <event alias="a">ASSISTS.PAGE_FAULT</event>
+    <event alias="b">TOPDOWN.SLOTS:perf_metrics</event>
+    <formula>100 * ( 99 * a / ( b ) )</formula>
+    <description>This metric roughly estimates fraction of slots the CPU retired uops as a result of handing Page Faults. A Page Fault may apply on first application access to a memory page. Note operating system handling of page faults accounts for the majority of its cost.</description>
+  </metric>
+  <metric name="metric_TMA_........FP_Assists(%)">
+    <event alias="a">ASSISTS.FP</event>
+    <event alias="b">TOPDOWN.SLOTS:perf_metrics</event>
+    <formula>100 * ( 30 * a / ( b ) )</formula>
+    <description>This metric roughly estimates fraction of slots the CPU retired uops as a result of handing Floating Point (FP) Assists. FP Assist may apply when working with very small floating point values (so-called Denormals).</description>
+  </metric>
+  <metric name="metric_TMA_........AVX_Assists(%)">
+    <event alias="a">ASSISTS.SSE_AVX_MIX</event>
+    <event alias="b">TOPDOWN.SLOTS:perf_metrics</event>
+    <formula>100 * ( 63 * a / ( b ) )</formula>
+    <description>This metric estimates fraction of slots the CPU retired uops as a result of handing SSE to AVX* or AVX* to SSE transition Assists. </description>
+  </metric>
+  <metric name="metric_TMA_......CISC(%)">
+    <event alias="a">UOPS_RETIRED.MS</event>
+    <event alias="b">TOPDOWN.SLOTS:perf_metrics</event>
+    <event alias="c">ASSISTS.ANY</event>
+    <formula>100 * ( [ ( 0 ) , ( ( a / ( b ) ) - ( [ ( ( ( ( 99 *3 + 63 + 30 ) / 5 ) * c / ( b ) ) ) , ( ( 1 ) ) ].min ) ) ].max )</formula>
+    <description>This metric estimates fraction of cycles the CPU retired uops originated from CISC (complex instruction set computer) instruction. A CISC instruction has multiple uops that are required to perform the instruction's functionality as in the case of read-modify-write as an example. Since these instructions require multiple uops they may or may not imply sub-optimal use of machine resources.</description>
+  </metric>
+  <metric name="metric_TMA_Info_Bottleneck_Mispredictions">
+    <event alias="a">PERF_METRICS.BRANCH_MISPREDICTS</event>
+    <event alias="b">PERF_METRICS.FRONTEND_BOUND</event>
+    <event alias="c">PERF_METRICS.BAD_SPECULATION</event>
+    <event alias="d">PERF_METRICS.RETIRING</event>
+    <event alias="e">PERF_METRICS.BACKEND_BOUND</event>
+    <event alias="f">BR_MISP_RETIRED.ALL_BRANCHES</event>
+    <event alias="g">INT_MISC.CLEARS_COUNT</event>
+    <event alias="h">MACHINE_CLEARS.COUNT</event>
+    <event alias="i">PERF_METRICS.FETCH_LATENCY</event>
+    <event alias="j">INT_MISC.UOP_DROPPING</event>
+    <event alias="k">TOPDOWN.SLOTS:perf_metrics</event>
+    <event alias="l">INT_MISC.CLEAR_RESTEER_CYCLES</event>
+    <event alias="m">CPU_CLK_UNHALTED.THREAD</event>
+    <event alias="n">ICACHE_DATA.STALLS</event>
+    <event alias="o">ICACHE_TAG.STALLS</event>
+    <event alias="p">INT_MISC.UNKNOWN_BRANCH_CYCLES</event>
+    <event alias="q">UOPS_RETIRED.MS:c1:e1</event>
+    <event alias="r">UOPS_RETIRED.SLOTS</event>
+    <event alias="s">UOPS_ISSUED.ANY</event>
+    <event alias="t">DECODE.LCP</event>
+    <event alias="u">DSB2MITE_SWITCHES.PENALTY_CYCLES</event>
+    <formula>100 * ( 1 - ( 0.4 * ( [ ( ( a / ( b + c + d + e ) ) * ( 1 - f / ( g - h ) ) ) , ( 0.0001 ) ].max ) / ( a / ( b + c + d + e ) ) ) ) * ( ( a / ( b + c + d + e ) ) + ( ( i / ( b + c + d + e ) - j / ( k ) ) ) * ( ( ( a / ( b + c + d + e ) ) / ( [ ( 1 - ( ( b / ( b + c + d + e ) - j / ( k ) ) + ( e / ( b + c + d + e ) ) + ( d / ( b + c + d + e ) ) ) ) , ( 0 ) ].max ) ) * l / ( m ) ) / ( ( n / ( m ) ) + ( o / ( m ) ) + ( l / ( m ) + ( p / ( m ) ) ) + ( [ ( ( ( 3 ) * q / ( r / s ) / ( m ) ) ) , ( ( 1 ) ) ].min ) + ( t / ( m ) ) + ( u / ( m ) ) ) )</formula>
+    <description>Total pipeline cost of Branch Misprediction related bottlenecks</description>
+  </metric>
+  <metric name="metric_TMA_Info_Bottleneck_Big_Code">
+    <event alias="a">PERF_METRICS.FETCH_LATENCY</event>
+    <event alias="b">PERF_METRICS.FRONTEND_BOUND</event>
+    <event alias="c">PERF_METRICS.BAD_SPECULATION</event>
+    <event alias="d">PERF_METRICS.RETIRING</event>
+    <event alias="e">PERF_METRICS.BACKEND_BOUND</event>
+    <event alias="f">INT_MISC.UOP_DROPPING</event>
+    <event alias="g">TOPDOWN.SLOTS:perf_metrics</event>
+    <event alias="h">ICACHE_TAG.STALLS</event>
+    <event alias="i">CPU_CLK_UNHALTED.THREAD</event>
+    <event alias="j">ICACHE_DATA.STALLS</event>
+    <event alias="k">INT_MISC.UNKNOWN_BRANCH_CYCLES</event>
+    <event alias="l">INT_MISC.CLEAR_RESTEER_CYCLES</event>
+    <event alias="m">UOPS_RETIRED.MS:c1:e1</event>
+    <event alias="n">UOPS_RETIRED.SLOTS</event>
+    <event alias="o">UOPS_ISSUED.ANY</event>
+    <event alias="p">DECODE.LCP</event>
+    <event alias="q">DSB2MITE_SWITCHES.PENALTY_CYCLES</event>
+    <formula>100 * ( ( a / ( b + c + d + e ) - f / ( g ) ) ) * ( ( h / ( i ) ) + ( j / ( i ) ) + ( k / ( i ) ) ) / ( ( j / ( i ) ) + ( h / ( i ) ) + ( l / ( i ) + ( k / ( i ) ) ) + ( [ ( ( ( 3 ) * m / ( n / o ) / ( i ) ) ) , ( ( 1 ) ) ].min ) + ( p / ( i ) ) + ( q / ( i ) ) )</formula>
+    <description>Total pipeline cost of instruction fetch related bottlenecks by large code footprint programs (i-side cache; TLB and BTB misses)</description>
+  </metric>
+  <metric name="metric_TMA_Info_Bottleneck_Instruction_Fetch_BW">
+    <event alias="a">PERF_METRICS.FRONTEND_BOUND</event>
+    <event alias="b">PERF_METRICS.BAD_SPECULATION</event>
+    <event alias="c">PERF_METRICS.RETIRING</event>
+    <event alias="d">PERF_METRICS.BACKEND_BOUND</event>
+    <event alias="e">INT_MISC.UOP_DROPPING</event>
+    <event alias="f">TOPDOWN.SLOTS:perf_metrics</event>
+    <event alias="g">PERF_METRICS.BRANCH_MISPREDICTS</event>
+    <event alias="h">BR_MISP_RETIRED.ALL_BRANCHES</event>
+    <event alias="i">INT_MISC.CLEARS_COUNT</event>
+    <event alias="j">MACHINE_CLEARS.COUNT</event>
+    <event alias="k">PERF_METRICS.FETCH_LATENCY</event>
+    <event alias="l">INT_MISC.CLEAR_RESTEER_CYCLES</event>
+    <event alias="m">CPU_CLK_UNHALTED.THREAD</event>
+    <event alias="n">ICACHE_DATA.STALLS</event>
+    <event alias="o">ICACHE_TAG.STALLS</event>
+    <event alias="p">INT_MISC.UNKNOWN_BRANCH_CYCLES</event>
+    <event alias="q">UOPS_RETIRED.MS:c1:e1</event>
+    <event alias="r">UOPS_RETIRED.SLOTS</event>
+    <event alias="s">UOPS_ISSUED.ANY</event>
+    <event alias="t">DECODE.LCP</event>
+    <event alias="u">DSB2MITE_SWITCHES.PENALTY_CYCLES</event>
+    <event alias="v">INST_RETIRED.REP_ITERATION</event>
+    <event alias="w">UOPS_RETIRED.MS:c1</event>
+    <formula>100 * ( ( a / ( a + b + c + d ) - e / ( f ) ) - ( 1 - ( 0.4 * ( [ ( ( g / ( a + b + c + d ) ) * ( 1 - h / ( i - j ) ) ) , ( 0.0001 ) ].max ) / ( g / ( a + b + c + d ) ) ) ) * ( ( k / ( a + b + c + d ) - e / ( f ) ) ) * ( ( ( g / ( a + b + c + d ) ) / ( [ ( 1 - ( ( a / ( a + b + c + d ) - e / ( f ) ) + ( d / ( a + b + c + d ) ) + ( c / ( a + b + c + d ) ) ) ) , ( 0 ) ].max ) ) * l / ( m ) ) / ( ( n / ( m ) ) + ( o / ( m ) ) + ( l / ( m ) + ( p / ( m ) ) ) + ( [ ( ( ( 3 ) * q / ( r / s ) / ( m ) ) ) , ( ( 1 ) ) ].min ) + ( t / ( m ) ) + ( u / ( m ) ) ) - ( ( 1 - v / w ) * ( ( ( k / ( a + b + c + d ) - e / ( f ) ) ) * ( ( [ ( ( ( 3 ) * q / ( r / s ) / ( m ) ) ) , ( ( 1 ) ) ].min ) + ( l / ( m ) + ( p / ( m ) ) ) * ( ( ( 1 - ( ( g / ( a + b + c + d ) ) / ( [ ( 1 - ( ( a / ( a + b + c + d ) - e / ( f ) ) + ( d / ( a + b + c + d ) ) + ( c / ( a + b + c + d ) ) ) ) , ( 0 ) ].max ) ) ) * l / ( m ) ) + ( ( ( g / ( a + b + c + d ) ) / ( [ ( 1 - ( ( a / ( a + b + c + d ) - e / ( f ) ) + ( d / ( a + b + c + d ) ) + ( c / ( a + b + c + d ) ) ) ) , ( 0 ) ].max ) ) * l / ( m ) ) * ( [ ( ( g / ( a + b + c + d ) ) * ( 1 - h / ( i - j ) ) ) , ( 0.0001 ) ].max ) / ( g / ( a + b + c + d ) ) ) / ( ( ( ( g / ( a + b + c + d ) ) / ( [ ( 1 - ( ( a / ( a + b + c + d ) - e / ( f ) ) + ( d / ( a + b + c + d ) ) + ( c / ( a + b + c + d ) ) ) ) , ( 0 ) ].max ) ) * l / ( m ) ) + ( ( 1 - ( ( g / ( a + b + c + d ) ) / ( [ ( 1 - ( ( a / ( a + b + c + d ) - e / ( f ) ) + ( d / ( a + b + c + d ) ) + ( c / ( a + b + c + d ) ) ) ) , ( 0 ) ].max ) ) ) * l / ( m ) ) + ( p / ( m ) ) ) ) / ( ( n / ( m ) ) + ( o / ( m ) ) + ( l / ( m ) + ( p / ( m ) ) ) + ( [ ( ( ( 3 ) * q / ( r / s ) / ( m ) ) ) , ( ( 1 ) ) ].min ) + ( t / ( m ) ) + ( u / ( m ) ) ) ) ) ) - ( 100 * ( ( k / ( a + b + c + d ) - e / ( f ) ) ) * ( ( o / ( m ) ) + ( n / ( m ) ) + ( p / ( m ) ) ) / ( ( n / ( m ) ) + ( o / ( m ) ) + ( l / ( m ) + ( p / ( m ) ) ) + ( [ ( ( ( 3 ) * q / ( r / s ) / ( m ) ) ) , ( ( 1 ) ) ].min ) + ( t / ( m ) ) + ( u / ( m ) ) ) )</formula>
+    <description>Total pipeline cost of instruction fetch bandwidth related bottlenecks</description>
+  </metric>
+  <metric name="metric_TMA_Info_Thread_IPC">
+    <event alias="a">INST_RETIRED.ANY</event>
+    <event alias="b">CPU_CLK_UNHALTED.THREAD</event>
+    <formula>a / ( b )</formula>
+    <description>Instructions Per Cycle (per Logical Processor)</description>
+  </metric>
+  <metric name="metric_TMA_Info_Thread_UopPI">
+    <event alias="a">PERF_METRICS.RETIRING</event>
+    <event alias="b">PERF_METRICS.FRONTEND_BOUND</event>
+    <event alias="c">PERF_METRICS.BAD_SPECULATION</event>
+    <event alias="d">PERF_METRICS.BACKEND_BOUND</event>
+    <event alias="e">TOPDOWN.SLOTS:perf_metrics</event>
+    <event alias="f">INST_RETIRED.ANY</event>
+    <formula>( ( a / ( b + c + a + d ) ) * ( e ) ) / f</formula>
+    <description>Uops Per Instruction</description>
+  </metric>
+  <metric name="metric_TMA_Info_Thread_SLOTS">
+    <event alias="a">TOPDOWN.SLOTS:perf_metrics</event>
+    <formula>a</formula>
+    <description>Total issue-pipeline slots (per-Physical Core till ICL; per-Logical Processor ICL onward)</description>
+  </metric>
+  <metric name="metric_TMA_Info_Core_FP_Arith_Utilization">
+    <event alias="a">FP_ARITH_DISPATCHED.PORT_0</event>
+    <event alias="b">FP_ARITH_DISPATCHED.PORT_1</event>
+    <event alias="c">FP_ARITH_DISPATCHED.PORT_5</event>
+    <event alias="d">CPU_CLK_UNHALTED.DISTRIBUTED</event>
+    <formula>( a + b + c ) / ( 2 * ( d ) )</formula>
+    <description>Actual per-core usage of the Floating Point non-X87 execution units (regardless of precision or vector-width). Values &gt; 1 are possible due to ([BDW+] Fused-Multiply Add (FMA) counting - common; [ADL+] use all of ADD/MUL/FMA in Scalar or 128/256-bit vectors - less common).</description>
+  </metric>
+  <metric name="metric_TMA_Info_Core_ILP">
+    <event alias="a">UOPS_EXECUTED.THREAD</event>
+    <event alias="b">UOPS_EXECUTED.CORE_CYCLES_GE_1</event>
+    <constant alias="threads">system.sockets[0][0].size</constant>
+    <formula>a / ( ( threads &gt; 1 ) ? ( ( b / 2 ) ) : ( b - 0 ) )</formula>
+    <description>Instruction-Level-Parallelism (average number of uops executed when there is execution) per-core</description>
+  </metric>
+  <metric name="metric_TMA_Info_Inst_Mix_IpTB">
+    <event alias="a">INST_RETIRED.ANY</event>
+    <event alias="b">BR_INST_RETIRED.NEAR_TAKEN</event>
+    <formula>a / b</formula>
+    <description>Instruction per taken branch</description>
+  </metric>
+  <metric name="metric_TMA_Info_Memory_Load_Miss_Real_Latency">
+    <event alias="a">L1D_PEND_MISS.PENDING</event>
+    <event alias="b">MEM_LOAD_COMPLETED.L1_MISS_ANY</event>
+    <formula>a / b</formula>
+    <description>Actual Average Latency for L1 data-cache miss demand load operations (in core cycles)</description>
+  </metric>
+  <metric name="metric_TMA_Info_Memory_MLP">
+    <event alias="a">L1D_PEND_MISS.PENDING</event>
+    <event alias="b">L1D_PEND_MISS.PENDING_CYCLES</event>
+    <formula>a / b</formula>
+    <description>Memory-Level-Parallelism (average number of L1 miss demand load when there is at least one such miss. Per-Logical Processor)</description>
+  </metric>
+  <metric name="metric_TMA_Info_System_GFLOPs">
+    <event alias="a">FP_ARITH_INST_RETIRED.SCALAR</event>
+    <event alias="b">FP_ARITH_INST_RETIRED2.SCALAR_HALF</event>
+    <event alias="c">FP_ARITH_INST_RETIRED.128B_PACKED_DOUBLE</event>
+    <event alias="d">FP_ARITH_INST_RETIRED2.COMPLEX_SCALAR_HALF</event>
+    <event alias="e">FP_ARITH_INST_RETIRED.4_FLOPS</event>
+    <event alias="f">FP_ARITH_INST_RETIRED2.128B_PACKED_HALF</event>
+    <event alias="g">FP_ARITH_INST_RETIRED.8_FLOPS</event>
+    <event alias="h">FP_ARITH_INST_RETIRED2.256B_PACKED_HALF</event>
+    <event alias="i">FP_ARITH_INST_RETIRED.512B_PACKED_SINGLE</event>
+    <event alias="j">FP_ARITH_INST_RETIRED2.512B_PACKED_HALF</event>
+    <event alias="k">AMX_OPS_RETIRED.BF16</event>
+    <constant alias="durationtimeinmilliseconds">1000</constant>
+    <formula>( ( ( 1 * ( a + b ) + 2 * ( c + d ) + 4 * e + 8 * ( f + g ) + 16 * ( h + i ) + 32 * j + 4 * k ) ) / ( 1000000000 ) ) / ( ( durationtimeinmilliseconds / 1000 ) )</formula>
+    <description>Giga Floating Point Operations Per Second. Aggregate across all supported options of: FP precisions; scalar and vector instructions; vector-width ([SNB+] .; [SPR] and AMX engine.)</description>
+  </metric>
+  <metric name="metric_TMA_Info_System_TIOPs">
+    <event alias="a">AMX_OPS_RETIRED.INT8</event>
+    <constant alias="durationtimeinmilliseconds">1000</constant>
+    <formula>( 8 * a / 1e9 / ( ( durationtimeinmilliseconds / 1000 ) ) ) / 1000</formula>
+    <description>Tera Integer (matrix) Operations Per Second</description>
+  </metric>
+  <metric name="metric_TMA_Info_System_SMT_2T_Utilization">
+    <event alias="a">CPU_CLK_UNHALTED.ONE_THREAD_ACTIVE</event>
+    <event alias="b">CPU_CLK_UNHALTED.REF_DISTRIBUTED</event>
+    <constant alias="threads">system.sockets[0][0].size</constant>
+    <formula>( threads &gt; 1 ) ? ( 1 - a / b ) : ( 0 )</formula>
+    <description>Fraction of cycles where both hardware Logical Processors were active</description>
+  </metric>
+
+	<metric name="metric_EDP EMON Sampling time (seconds)">
+		<constant alias="time">$samplingTime</constant>      
+		<formula>time</formula>
+	</metric>
+
+	<metric name="metric_EDP EMON total number of samples">
+		<constant alias="samples">$processed_samples</constant>      
+		<formula>samples</formula>
+	</metric>
+
+<!-- 08/16/2023  -->
+	<metric name="metric_EDP GNR_D XML version">
+ 		<constant alias="edp_version">4.41</constant>
+		<formula>edp_version</formula>
+	</metric>
+
+  </root>

@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EMON Performance Analyzer v2</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.0.0"></script>
+    <!-- SheetJS for Excel file support -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <!-- PDF and Image Export Libraries -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <!-- Metrics Database with formulas and descriptions -->
+    <script src="metricsDatabase.js"></script>
+</head>
+<body>
+    <header>
+        <div class="logo">
+            <h1>🔬 EMON Performance Analyzer</h1>
+            <p>Intel® Event Monitor Data Analysis Tool</p>
+        </div>
+        <!-- Theme Toggle -->
+        <div class="theme-toggle-container">
+            <button id="theme-toggle" class="theme-toggle-btn" title="Toggle Light/Dark Theme">
+                <span class="theme-icon-dark">🌙</span>
+                <span class="theme-icon-light">☀️</span>
+            </button>
+        </div>
+        <!-- Export Controls in Header -->
+        <div class="header-actions" id="header-export-actions">
+            <button id="event-search-btn" class="export-btn" title="Search EMON Events & Metrics" onclick="toggleEventSearch()">
+                🔍 Search Events
+            </button>
+            <button id="export-pdf-btn" class="export-btn" title="Export Complete Report to PDF" style="display: none;">
+                📄 Export PDF
+            </button>
+            <button id="summary-report-btn" class="export-btn" title="Generate Summary Report" style="display: none;">
+                📋 Summary Report
+            </button>
+        </div>
+    </header>
+
+    <!-- EMON Event Search Panel (Floating) -->
+    <div id="event-search-panel" class="event-search-panel" style="display: none;">
+        <div class="event-search-header">
+            <h3>🔍 EMON Event & Metric Search</h3>
+            <button class="close-btn" onclick="closeEventSearch()">✕</button>
+        </div>
+        <div class="event-search-content">
+            <div class="search-input-container">
+                <input type="text" id="event-search-input" placeholder="Search for metrics, events, TMA, cache, memory..." oninput="performEventSearch()">
+                <button class="search-clear-btn" onclick="clearEventSearch()" title="Clear search">✕</button>
+            </div>
+            <div class="search-filters">
+                <label class="filter-checkbox">
+                    <input type="checkbox" id="filter-tma" checked onchange="performEventSearch()">
+                    <span>TMA Metrics</span>
+                </label>
+                <label class="filter-checkbox">
+                    <input type="checkbox" id="filter-cache" checked onchange="performEventSearch()">
+                    <span>Cache</span>
+                </label>
+                <label class="filter-checkbox">
+                    <input type="checkbox" id="filter-memory" checked onchange="performEventSearch()">
+                    <span>Memory</span>
+                </label>
+                <label class="filter-checkbox">
+                    <input type="checkbox" id="filter-cpu" checked onchange="performEventSearch()">
+                    <span>CPU</span>
+                </label>
+                <label class="filter-checkbox">
+                    <input type="checkbox" id="filter-other" checked onchange="performEventSearch()">
+                    <span>Other</span>
+                </label>
+            </div>
+            <div class="search-results-info">
+                <span id="search-results-count">Enter a search term to find metrics</span>
+            </div>
+            <div id="event-search-results" class="event-search-results">
+                <div class="search-placeholder">
+                    <div class="placeholder-icon">🔎</div>
+                    <p>Start typing to search through all available EMON metrics and events</p>
+                    <p class="placeholder-hint">Try: "bandwidth", "L1", "TMA", "latency", "IPC"</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <main>
+        <!-- File Upload Panel -->
+        <section id="file-upload" class="panel">
+            <h2>📁 Upload EMON Files</h2>
+            <p class="description">Upload one or more EMON CSV or Excel (.xlsx, .xls) files for comparison analysis</p>
+            <div class="upload-area" id="upload-area">
+                <div class="upload-icon">📤</div>
+                <p>Drag and drop files here or click to browse</p>
+                <input type="file" id="file-input" multiple accept=".csv,.xlsx,.xls" hidden>
+                <button class="upload-btn" onclick="document.getElementById('file-input').click()">Choose Files</button>
+            </div>
+            <div id="file-list" class="file-list"></div>
+        </section>
+
+        <!-- EMON Event Categories Panel -->
+        <section id="event-categories" class="panel" style="display: none;">
+            <h2>📊 EMON Event Categories</h2>
+            <p class="description">Select event categories to analyze. Each category contains related metrics with detailed descriptions.</p>
+            
+            <div id="event-category-grid" class="event-category-grid">
+                <!-- Categories will be populated by JavaScript -->
+            </div>
+            
+            <div id="selected-categories-info" class="selected-categories-info" style="display: none;">
+                <h4>📋 Selected Categories</h4>
+                <div id="selected-categories-list"></div>
+            </div>
+            
+            <div id="event-details-panel" class="event-details-panel" style="display: none;">
+                <h4>📝 Category Details</h4>
+                <div id="event-details-content"></div>
+            </div>
+        </section>
+
+        <!-- Workload Selection Panel -->
+        <section id="workload-selection" class="panel" style="display: none;">
+            <div class="panel-header-with-toggle">
+                <div>
+                    <h2>🎯 Select Workloads to Analyze</h2>
+                    <p class="description">Choose specific workloads for comparison and analysis</p>
+                </div>
+                <button id="toggle-workload-panel" class="toggle-panel-btn" onclick="toggleWorkloadPanel()" title="Minimize/Maximize">
+                    <span id="workload-toggle-icon">➖</span>
+                </button>
+            </div>
+            <div id="workload-selection-content" class="panel-collapsible-content">
+            
+            <!-- Comparison Mode (shown when multiple files) -->
+            <div id="comparison-mode-container" class="comparison-mode-container" style="display: none;">
+                <h3>📊 Comparison Mode</h3>
+                <div class="mode-options">
+                    <label class="mode-option">
+                        <input type="radio" name="comparison-mode" value="cross-file" checked>
+                        <span class="mode-label">
+                            <strong>Cross-File Comparison</strong>
+                            <small>Compare same workloads across different files</small>
+                        </span>
+                    </label>
+                    <label class="mode-option">
+                        <input type="radio" name="comparison-mode" value="single-file">
+                        <span class="mode-label">
+                            <strong>Single-File Comparison</strong>
+                            <small>Compare workloads within one file</small>
+                        </span>
+                    </label>
+                </div>
+                <div id="file-selector-container" class="file-selector-container" style="display: none;">
+                    <label for="selected-file">Select File for Analysis:</label>
+                    <select id="selected-file"></select>
+                </div>
+            </div>
+            
+            <!-- Workload Selection -->
+            <div class="workload-selection-header">
+                <div class="selection-actions">
+                    <button id="select-all-btn" class="small-btn">Select All</button>
+                    <button id="deselect-all-btn" class="small-btn">Deselect All</button>
+                    <input type="text" id="workload-search" placeholder="🔍 Search workloads...">
+                </div>
+                <span id="selected-count">0/0 workloads selected</span>
+            </div>
+            
+            <!-- Workload Category Legend - Dynamically populated based on loaded workloads -->
+            <div id="workload-category-legend" class="workload-category-legend">
+                <h4>Workload Categories</h4>
+                <div class="category-legend-grid">
+                    <!-- Will be populated dynamically by updateCategoryLegend() -->
+                </div>
+            </div>
+            
+            <!-- File-based workload containers -->
+            <div id="workload-files-container" class="workload-files-container">
+                <!-- Each file's workloads will be displayed in separate boxes -->
+            </div>
+            
+            <div class="selection-footer">
+                <button id="apply-selection-btn" class="primary-btn">✅ Apply Selection & Analyze</button>
+            </div>
+            </div>
+        </section>
+
+        <!-- TMA Overview -->
+        <section id="tma-overview" class="panel" style="display: none;">
+            <h2>🎯 TMA (Top-down Microarchitecture Analysis)</h2>
+            <p class="description">Click on any TMA category to view detailed metrics</p>
+            <div class="tma-grid">
+                <div class="tma-card frontend clickable" data-tma-category="frontend" onclick="toggleTMASubMetrics('frontend')">
+                    <h3>Frontend Bound</h3>
+                    <span class="click-hint">Click to view metrics</span>
+                </div>
+                <div class="tma-card bad-spec clickable" data-tma-category="badspec" onclick="toggleTMASubMetrics('badspec')">
+                    <h3>Bad Speculation</h3>
+                    <span class="click-hint">Click to view metrics</span>
+                </div>
+                <div class="tma-card backend clickable" data-tma-category="backend" onclick="toggleTMASubMetrics('backend')">
+                    <h3>Backend Bound</h3>
+                    <span class="click-hint">Click to view metrics</span>
+                </div>
+                <div class="tma-card retiring clickable" data-tma-category="retiring" onclick="toggleTMASubMetrics('retiring')">
+                    <h3>Retiring</h3>
+                    <span class="click-hint">Click to view metrics</span>
+                </div>
+            </div>
+            
+            <!-- TMA Sub-metrics expandable panel -->
+            <div id="tma-submetrics-panel" class="tma-submetrics-expanded" style="display: none;">
+                <div class="tma-submetrics-header">
+                    <h4 id="tma-submetrics-title">Sub-Metrics</h4>
+                    <button class="close-btn" onclick="closeTMASubMetrics()">✕ Close</button>
+                </div>
+                <div id="tma-submetrics-content" class="tma-submetrics-content"></div>
+            </div>
+            
+            <!-- TMA Comparison Table -->
+            <div id="tma-comparison-table" class="tma-comparison-table">
+                <h3>📊 TMA Metrics Comparison</h3>
+                <div class="table-wrapper">
+                    <table id="tma-metrics-table">
+                        <thead>
+                            <tr id="tma-table-header"></tr>
+                        </thead>
+                        <tbody id="tma-table-body"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- Charts Section -->
+        <section id="charts-section" class="panel" style="display: none;">
+            <h2>📈 Visualization</h2>
+            
+            <!-- Visualization Options -->
+            <div class="visualization-options">
+                <h3>📊 Select Analysis Type</h3>
+                <div class="viz-option-grid">
+                    <button class="viz-option-btn active" data-viz="tma-analysis" onclick="selectVisualization('tma-analysis')">
+                        <span class="viz-icon">🎯</span>
+                        <span class="viz-label">TMA Analysis</span>
+                        <span class="viz-desc">Frontend, Memory Bound, Core Bound, Bad Speculation, Retiring</span>
+                    </button>
+                    <button class="viz-option-btn" data-viz="cache-hierarchy" onclick="selectVisualization('cache-hierarchy')">
+                        <span class="viz-icon">💾</span>
+                        <span class="viz-label">Cache Hierarchy</span>
+                        <span class="viz-desc">L1D MPI, L2 MPI, LLC MPI</span>
+                    </button>
+                    <button class="viz-option-btn" data-viz="ipc-tma" onclick="selectVisualization('ipc-tma')">
+                        <span class="viz-icon">⚡</span>
+                        <span class="viz-label">IPC + TMA Analysis</span>
+                        <span class="viz-desc">Frontend, Backend, Bad Speculation, Retiring with IPC line</span>
+                    </button>
+                    <button class="viz-option-btn" data-viz="backend-analysis" onclick="selectVisualization('backend-analysis')">
+                        <span class="viz-icon">🔧</span>
+                        <span class="viz-label">Backend Analysis</span>
+                        <span class="viz-desc">Memory Bound, Core Bound breakdown</span>
+                    </button>
+                    <button class="viz-option-btn" data-viz="cache-bound" onclick="selectVisualization('cache-bound')">
+                        <span class="viz-icon">📑</span>
+                        <span class="viz-label">Cache Hierarchy Bound</span>
+                        <span class="viz-desc">L1, L2, L3, Store Bound, Memory Bound</span>
+                    </button>
+                    <button class="viz-option-btn" data-viz="heatmap" onclick="selectVisualization('heatmap')">
+                        <span class="viz-icon">🔥</span>
+                        <span class="viz-label">Heatmap View</span>
+                        <span class="viz-desc">Color-coded metric comparison across workloads</span>
+                    </button>
+                    <button class="viz-option-btn custom-viz-btn" data-viz="custom" onclick="openCustomVisualization()">
+                        <span class="viz-icon">🎨</span>
+                        <span class="viz-label">Custom Visualization</span>
+                        <span class="viz-desc">Select any metrics and create your own chart</span>
+                    </button>
+                </div>
+            </div>
+            
+            <!-- Heatmap View Panel -->
+            <div id="heatmap-panel" class="heatmap-panel" style="display: none;">
+                <div class="heatmap-header">
+                    <h3>🔥 Heatmap View</h3>
+                    <div class="heatmap-controls">
+                        <select id="heatmap-category" onchange="updateHeatmap()">
+                            <option value="all">All Metrics</option>
+                            <optgroup label="TMA Level 1">
+                                <option value="tma">TMA Overview (Level 1)</option>
+                            </optgroup>
+                            <optgroup label="TMA Sub-Metrics">
+                                <option value="tma-frontend">🔴 Frontend Bound Sub-metrics</option>
+                                <option value="tma-backend">🟣 Backend Bound Sub-metrics</option>
+                                <option value="tma-badspec">🟡 Bad Speculation Sub-metrics</option>
+                                <option value="tma-retiring">🟢 Retiring Sub-metrics</option>
+                            </optgroup>
+                            <optgroup label="Other Categories">
+                                <option value="cache">Cache Metrics</option>
+                                <option value="memory">Memory Metrics</option>
+                                <option value="cpu">CPU Metrics</option>
+                            </optgroup>
+                        </select>
+                        <button class="close-btn" onclick="closeHeatmap()">✕</button>
+                    </div>
+                </div>
+                <div class="heatmap-legend">
+                    <span class="legend-label">Low</span>
+                    <div class="legend-gradient"></div>
+                    <span class="legend-label">High</span>
+                </div>
+                <div id="heatmap-container" class="heatmap-container"></div>
+            </div>
+            
+            <!-- Custom Visualization Panel -->
+            <div id="custom-viz-panel" class="custom-viz-panel" style="display: none;">
+                <div class="custom-viz-header">
+                    <h3>🎨 Custom Visualization Builder</h3>
+                    <button class="close-custom-viz" onclick="closeCustomVisualization()">✕</button>
+                </div>
+                <div class="custom-viz-content">
+                    <div class="custom-viz-row">
+                        <div class="custom-viz-col">
+                            <label>Chart Type:</label>
+                            <div class="chart-type-selector">
+                                <button class="chart-type-btn active" data-type="clustered" onclick="selectChartType('clustered')">
+                                    📊 Clustered Column
+                                </button>
+                                <button class="chart-type-btn" data-type="stacked" onclick="selectChartType('stacked')">
+                                    📈 Stacked Column
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="custom-viz-row">
+                        <div class="custom-viz-col">
+                            <label>Search Metrics:</label>
+                            <input type="text" id="custom-metric-search" placeholder="Type to search metrics..." oninput="filterCustomMetrics()">
+                        </div>
+                    </div>
+                    <div class="custom-viz-row">
+                        <div class="custom-viz-col metrics-selection">
+                            <label>Select Metrics (max 10):</label>
+                            <div id="custom-metrics-list" class="custom-metrics-list">
+                                <!-- Metrics will be populated by JavaScript -->
+                            </div>
+                        </div>
+                    </div>
+                    <div class="custom-viz-row selected-metrics-row">
+                        <div class="custom-viz-col">
+                            <label>Selected Metrics (<span id="selected-metrics-count">0</span>/10):</label>
+                            <div id="selected-metrics-tags" class="selected-metrics-tags">
+                                <!-- Selected metric tags will appear here -->
+                            </div>
+                        </div>
+                    </div>
+                    <div class="custom-viz-actions">
+                        <button class="btn-secondary" onclick="clearCustomMetrics()">Clear All</button>
+                        <button class="btn-primary" onclick="generateCustomChart()">Generate Chart</button>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Dynamic Chart Container -->
+            <div id="dynamic-chart-container" class="chart-container">
+                <canvas id="dynamic-viz-chart"></canvas>
+            </div>
+            
+            <!-- Legacy Charts (hidden by default, shown based on selection) -->
+            <div id="legacy-charts" style="display: none;">
+                <div class="chart-container">
+                    <canvas id="main-chart"></canvas>
+                </div>
+                <div class="chart-container">
+                    <canvas id="comparison-chart"></canvas>
+                </div>
+                <div class="chart-row">
+                    <div class="chart-container half">
+                        <canvas id="pie-chart"></canvas>
+                    </div>
+                    <div class="chart-container half">
+                        <canvas id="radar-chart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Data Comparison Table -->
+        <section id="comparison-table" class="panel" style="display: none;">
+            <h2>📋 Side-by-Side Comparison</h2>
+            <div class="table-controls">
+                <input type="text" id="table-search" placeholder="Search metrics..." oninput="filterCategoryTables()">
+            </div>
+            <!-- Container for multiple category tables displayed side by side -->
+            <div id="category-tables-container" class="category-tables-container">
+                <!-- Individual category tables will be generated here by JavaScript -->
+            </div>
+        </section>
+
+        <!-- Event Comparison Table (shown when user searches for an event) -->
+        <section id="event-comparison-section" class="panel" style="display: none;">
+            <div class="panel-header-with-toggle">
+                <div>
+                    <h2 id="event-comparison-title">📊 Event Comparison</h2>
+                    <p class="description" id="event-comparison-desc">Comparing selected metric across workloads</p>
+                </div>
+                <button class="toggle-panel-btn" onclick="closeEventComparison()" title="Close">
+                    <span>✕</span>
+                </button>
+            </div>
+            <div id="event-comparison-content" class="event-comparison-content">
+                <!-- Table will be generated by JavaScript -->
+            </div>
+        </section>
+
+        <!-- Cross-Compiler Analysis Panel -->
+        <section id="cross-compiler-analysis" class="panel" style="display: none;">
+            <div class="panel-header-with-toggle">
+                <div>
+                    <h2>🔬 Cross-Compiler Performance Analysis</h2>
+                    <p class="description">Compare performance metrics across different compilers with flexible workload selection. Supports auto-detection or manual compiler naming.</p>
+                </div>
+                <button id="toggle-cross-compiler-panel" class="toggle-panel-btn" onclick="toggleCrossCompilerPanel()" title="Minimize/Maximize">
+                    <span id="cross-compiler-toggle-icon">➖</span>
+                </button>
+            </div>
+            <div id="cross-compiler-content" class="panel-collapsible-content">
+            
+            <div class="cross-compiler-controls">
+                <div class="file-selector-for-analysis">
+                    <label for="cross-compiler-file-select">Select File for Analysis:</label>
+                    <select id="cross-compiler-file-select" onchange="updateCrossCompilerFileSelection()">
+                        <!-- Options populated by JavaScript -->
+                    </select>
+                </div>
+                <button class="secondary-btn" onclick="openCompilerConfigModal()">
+                    ⚙️ Configure Compilers
+                </button>
+                <button id="run-cross-compiler-analysis" class="primary-btn" onclick="runCrossCompilerAnalysis()">
+                    🔍 Run Cross-Compiler Analysis
+                </button>
+            </div>
+            
+            <!-- Compiler Configuration Status -->
+            <div id="compiler-config-status" class="compiler-config-status" style="display: none;">
+                <span class="status-label">Active Compilers:</span>
+                <div id="active-compilers-display" class="active-compilers-display">
+                    <!-- Filled by JavaScript -->
+                </div>
+                <button class="edit-compilers-btn" onclick="openCompilerConfigModal()">✏️ Edit</button>
+            </div>
+            
+            <!-- Workload Availability Check -->
+            <div id="workload-availability-section" style="display: none;">
+                <h3>📋 Workload Availability by Compiler</h3>
+                <div id="availability-status-container"></div>
+            </div>
+            
+            <!-- Cross-Compiler TMA Comparison Table -->
+            <div id="cross-compiler-comparison-section" style="display: none;">
+                <h3>📊 TMA Metrics Cross-Compiler Comparison</h3>
+                <p class="description">Compare a selected TMA metric across compilers for selected workloads</p>
+                
+                <div class="cross-compiler-selectors">
+                    <!-- NEW: Flexible Workload Selection -->
+                    <div class="selector-group workload-selection-group">
+                        <label>Workload Selection Mode:</label>
+                        <div class="workload-mode-selector">
+                            <label class="mode-option">
+                                <input type="radio" name="workload-mode" value="preset" checked onchange="toggleWorkloadSelectionMode()">
+                                <span>📦 Preset Groups (SIR/SFR)</span>
+                            </label>
+                            <label class="mode-option">
+                                <input type="radio" name="workload-mode" value="custom" onchange="toggleWorkloadSelectionMode()">
+                                <span>🎯 Custom Selection</span>
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <!-- Preset Mode: SIR/SFR Selection -->
+                    <div id="preset-workload-selector" class="selector-group">
+                        <label>Benchmark Type:</label>
+                        <div class="benchmark-type-selector">
+                            <label>
+                                <input type="radio" name="benchmark-type" value="SIR" checked onchange="updateCrossCompilerTable()">
+                                <span class="benchmark-badge sir">SIR</span> SPEC Integer Rate
+                            </label>
+                            <label>
+                                <input type="radio" name="benchmark-type" value="SFR" onchange="updateCrossCompilerTable()">
+                                <span class="benchmark-badge sfr">SFR</span> SPEC Floating Point Rate
+                            </label>
+                        </div>
+                    </div>
+                    
+                    <!-- Custom Mode: Sub-Workload Selection -->
+                    <div id="custom-workload-selector" class="selector-group" style="display: none;">
+                        <label>Select Sub-Workloads to Compare:</label>
+                        <div class="custom-workload-controls">
+                            <input type="text" id="workload-filter-input" placeholder="🔍 Filter workloads..." oninput="filterWorkloadList()">
+                            <div class="workload-quick-actions">
+                                <button class="small-btn" onclick="selectAllVisibleWorkloads()">Select All</button>
+                                <button class="small-btn" onclick="deselectAllWorkloads()">Clear All</button>
+                                <button class="small-btn" onclick="selectSIRWorkloads()">Select SIR</button>
+                                <button class="small-btn" onclick="selectSFRWorkloads()">Select SFR</button>
+                            </div>
+                        </div>
+                        <div id="workload-checklist" class="workload-checklist">
+                            <!-- Populated by JavaScript with checkboxes for each workload -->
+                        </div>
+                        <div class="selected-workloads-summary">
+                            <span>Selected: <strong id="selected-workload-count">0</strong> workloads</span>
+                        </div>
+                    </div>
+                    
+                    <div class="selector-group">
+                        <label for="tma-metric-select">TMA Metric to Compare:</label>
+                        <select id="tma-metric-select" onchange="updateCrossCompilerTable()">
+                            <option value="metric_TMA_Frontend_Bound(%)">Frontend Bound</option>
+                            <option value="metric_TMA_Backend_Bound(%)">Backend Bound</option>
+                            <option value="metric_TMA_Retiring(%)">Retiring</option>
+                            <option value="metric_TMA_Bad_Speculation(%)">Bad Speculation</option>
+                            <option value="metric_TMA_..Core_Bound(%)">Core Bound</option>
+                            <option value="metric_TMA_..Memory_Bound(%)">Memory Bound</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div id="cross-compiler-table-container" class="table-wrapper">
+                    <!-- Table will be populated by JavaScript -->
+                </div>
+            </div>
+            
+            <!-- Cross-Compiler Visualization Section -->
+            <div id="cross-compiler-visualization-section" style="display: none;">
+                <h3>📈 TMA Metrics Visualization</h3>
+                <p class="description">Clustered column chart comparing TMA metrics across compilers for selected workloads</p>
+                
+                <div class="visualization-controls">
+                    <div class="control-group">
+                        <label for="viz-benchmark-type">Benchmark Type:</label>
+                        <select id="viz-benchmark-type" onchange="updateCrossCompilerChart()">
+                            <option value="SIR">SIR - SPEC Integer Rate</option>
+                            <option value="SFR">SFR - SPEC Floating Point Rate</option>
+                        </select>
+                    </div>
+                    
+                    <div class="control-group">
+                        <label for="viz-tma-metric">TMA Metric:</label>
+                        <select id="viz-tma-metric" onchange="updateCrossCompilerChart()">
+                            <option value="metric_TMA_Frontend_Bound(%)">Frontend Bound</option>
+                            <option value="metric_TMA_Backend_Bound(%)">Backend Bound</option>
+                            <option value="metric_TMA_Bad_Speculation(%)">Bad Speculation</option>
+                            <option value="metric_TMA_Retiring(%)">Retiring</option>
+                            <option value="metric_TMA_..Core_Bound(%)">Core Bound</option>
+                            <option value="metric_TMA_..Memory_Bound(%)">Memory Bound</option>
+                        </select>
+                    </div>
+                    
+                    <button class="primary-btn small" onclick="updateCrossCompilerChart()">
+                        🔄 Refresh Chart
+                    </button>
+                    <button class="secondary-btn small" onclick="downloadCompilerChart('png')" title="Download as PNG">
+                        📷 PNG
+                    </button>
+                    <button class="secondary-btn small" onclick="downloadCompilerChart('jpg')" title="Download as JPG">
+                        🖼️ JPG
+                    </button>
+                    <button class="secondary-btn small" onclick="downloadCompilerChart('svg')" title="Download as SVG">
+                        📐 SVG
+                    </button>
+                </div>
+                
+                <div id="cross-compiler-chart-container" class="chart-container">
+                    <canvas id="cross-compiler-chart"></canvas>
+                </div>
+            </div>
+            </div> <!-- End of panel-collapsible-content -->
+        </section>
+    </main>
+
+    <footer>
+        <p>EMON Performance Analyzer | Intel® Event Monitor Analysis Tool</p>
+    </footer>
+
+    <!-- Metric Info Tooltip (for formula/description display) -->
+    <div id="metric-info-tooltip" class="metric-info-tooltip" style="display: none;">
+        <div class="tooltip-header">
+            <span class="tooltip-metric-name"></span>
+            <button class="tooltip-close" onclick="hideMetricTooltip()">×</button>
+        </div>
+        <div class="tooltip-content">
+            <div class="tooltip-section tooltip-description">
+                <span class="tooltip-label">📝 Description:</span>
+                <p class="tooltip-desc-text"></p>
+            </div>
+            <div class="tooltip-section tooltip-formula">
+                <span class="tooltip-label">📐 Formula:</span>
+                <code class="tooltip-formula-text"></code>
+            </div>
+            <div class="tooltip-section tooltip-events">
+                <span class="tooltip-label">📊 Events:</span>
+                <ul class="tooltip-events-list"></ul>
+            </div>
+        </div>
+    </div>
+
+    <!-- Compiler Configuration Modal -->
+    <div id="compiler-config-modal" class="modal-overlay" style="display: none;">
+        <div class="modal-content compiler-config-modal">
+            <div class="modal-header">
+                <h3>⚙️ Configure Compilers for Comparison</h3>
+                <button class="modal-close-btn" onclick="closeCompilerConfigModal()">×</button>
+            </div>
+            <div class="modal-body">
+                <div class="compiler-detection-status">
+                    <div id="compiler-detection-message" class="detection-message">
+                        <span class="detection-icon">🔍</span>
+                        <span class="detection-text">Analyzing workloads for compiler detection...</span>
+                    </div>
+                </div>
+                
+                <div class="compiler-config-section">
+                    <h4>Detected Compilers</h4>
+                    <p class="section-hint">These compilers were auto-detected from your data. You can rename them or add custom compilers below.</p>
+                    <div id="detected-compilers-list" class="detected-compilers-list">
+                        <!-- Populated by JavaScript -->
+                    </div>
+                </div>
+                
+                <div class="compiler-config-section">
+                    <h4>Define Custom Compilers</h4>
+                    <p class="section-hint">If compilers weren't detected, define them manually. Map workload patterns to compiler names.</p>
+                    
+                    <div id="custom-compiler-definitions" class="custom-compiler-definitions">
+                        <!-- Template for custom compiler mapping -->
+                    </div>
+                    
+                    <button class="add-compiler-btn" onclick="addCustomCompilerMapping()">
+                        ➕ Add Compiler Mapping
+                    </button>
+                </div>
+                
+                <div class="compiler-config-section">
+                    <h4>Manual Compiler Assignment</h4>
+                    <p class="section-hint">Directly assign compilers to specific workloads when auto-detection fails.</p>
+                    <div id="manual-compiler-assignments" class="manual-assignments-list">
+                        <!-- List of workloads with dropdown to assign compiler -->
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="secondary-btn" onclick="resetCompilerConfig()">🔄 Reset to Auto-Detect</button>
+                <button class="secondary-btn" onclick="closeCompilerConfigModal()">Cancel</button>
+                <button class="primary-btn" onclick="applyCompilerConfig()">✅ Apply Configuration</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
